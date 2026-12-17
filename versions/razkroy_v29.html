@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Разкрой ПДЧ/МДФ - Максимално Компактен Разкрой</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --primary: #1e293b;
+    --accent: #2563eb;
+    --border: #cbd5e1;
+    --edge05: #0284c7;
+    --edge10: #15803d;
+    --edge20: #dc2626;
+    --offcut-bg: #dcfce7;
+    --offcut-border: #16a34a;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { margin: 0; padding: 15px; background: var(--bg); color: #0f172a; font-size: 14px; }
+  h1, h2, h3 { margin-top: 0; color: var(--primary); }
+  .header-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--primary); color: #fff; padding: 12px 18px; border-radius: 6px; margin-bottom: 15px;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .header-bar h1 { color: #fff; font-size: 18px; margin: 0; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 14px; margin-bottom: 15px;
+  }
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px;
+    background: #fff; color: #0f172a;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    outline: 2px solid var(--accent); border-color: var(--accent); background: #eff6ff;
+  }
+  .btn {
+    padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer;
+    font-weight: 600; font-size: 13px; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-danger { background: #dc2626; color: #fff; padding: 5px 9px; font-size: 12px; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-outline { background: #e2e8f0; color: #1e293b; margin: 0; }
+  .btn-outline:hover { background: #cbd5e1; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border: 1px solid var(--border); padding: 4px 5px; text-align: center; vertical-align: middle; }
+  th { background: #f1f5f9; font-weight: 700; padding: 7px 6px; font-size: 12px; color: #1e293b; }
+  tbody tr:hover { background: #f8fafc; }
+  .tbl-input {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    padding: 5px 6px; font-size: 13px; border-radius: 3px; text-align: center;
+  }
+  .tbl-input.left { text-align: left; font-weight: 600; }
+  .tbl-input:hover { border-color: #cbd5e1; background: #fff; }
+  .tbl-input:focus { border-color: var(--accent); background: #eff6ff; outline: none; }
+  .tbl-select {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    padding: 5px 4px; font-size: 12.5px; border-radius: 3px; text-align: center; cursor: pointer;
+  }
+  .tbl-select:hover { border-color: #cbd5e1; background: #fff; }
+  .tbl-select:focus { border-color: var(--accent); background: #eff6ff; outline: none; }
+  .edge-05 { color: var(--edge05); font-weight: 700; }
+  .edge-10 { color: var(--edge10); font-weight: 700; }
+  .edge-20 { color: var(--edge20); font-weight: 700; }
+  /* Колоните за кант са тесни: по-малко отстъп вътре в списъка, за да се чете цялото „1.0 мм“ (досега последната буква се отрязваше) */
+  select.tbl-select[data-col="7"], select.tbl-select[data-col="8"], select.tbl-select[data-col="9"], select.tbl-select[data-col="10"] {
+    padding-left: 1px; padding-right: 0; font-size: 12px; min-width: 68px;
+  }
+  .computed-cell {
+    background: #f8fafc; font-size: 12px; color: #334155; white-space: nowrap; padding: 4px 8px;
+  }
+  .computed-cell strong { color: #0f172a; font-size: 13px; }
+  .hint-bar {
+    font-size: 12px; color: #475569; background: #eff6ff; border: 1px solid #bfdbfe;
+    padding: 7px 12px; border-radius: 4px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+
+  .stats-box {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px; background: #f8fafc; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 12px;
+  }
+  .stat-item { font-size: 12px; color: #475569; }
+  .stat-item strong { display: block; font-size: 15.5px; color: #0f172a; margin-top: 2px; }
+  .stat-item.highlight-offcut { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 6px 8px; border-radius: 4px; }
+  .stat-item.highlight-offcut strong { color: #15803d; }
+  .stat-item.highlight-cards { background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 8px; border-radius: 4px; }
+  .stat-item.highlight-cards strong { color: #1d4ed8; }
+
+  .sheet-container { margin-bottom: 24px; border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: #fff; }
+  .sheet-title { font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  /* карта, която се реже на пакет от няколко еднакви плочи */
+  .sheet-container.multi { border: 2px solid #3b82f6; }
+  .sheet-times { display: inline-block; margin: 0 4px; padding: 0 10px; border: 2px solid #1d4ed8; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 800; white-space: nowrap; }
+  .sheet-plates { font-weight: 500; color: #475569; }
+  canvas { width: 100%; height: auto; border: 1px solid #94a3b8; background: #e2e8f0; display: block; }
+  .legend { display: flex; gap: 15px; font-size: 12px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .line-05 { width: 22px; height: 3px; background: var(--edge05); display: inline-block; }
+  .line-10 { width: 22px; height: 3.5px; background: var(--edge10); display: inline-block; }
+  .line-20 { width: 22px; height: 4px; background: var(--edge20); display: inline-block; }
+  .box-offcut { width: 18px; height: 12px; background: var(--offcut-bg); border: 1.5px dashed var(--offcut-border); display: inline-block; }
+  .box-prio { width: 16px; height: 12px; border: 1px solid #1e293b; display: inline-block; }
+
+  input.tbl-input[type=number]::-webkit-inner-spin-button,
+  input.tbl-input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  input.tbl-input[type=number] { -moz-appearance: textfield; }
+
+  .warn-box { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:8px 12px; border-radius:4px; margin-bottom:10px; font-size:13px; line-height:1.5; }
+  .nest-status { font-size:12px; font-weight:600; margin-left:10px; color:#475569; }
+  .nest-status.busy { color:#b45309; }
+  .nest-status.done { color:#15803d; }
+  .nest-status.error { color:#b91c1c; }
+
+  .project-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .autosave-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #bbf7d0;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 4px 10px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .print-project-summary {
+    display: none;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #f8fafc;
+    font-size: 13px;
+  }
+  .print-project-summary span {
+    margin-right: 24px;
+  }
+
+  /* Проекти */
+  .proj-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .proj-count {
+    display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 11px; background: #e2e8f0;
+    color: #334155; font-size: 12px; font-weight: 700; text-align: center; vertical-align: middle;
+  }
+  .proj-list { display: flex; flex-direction: column; gap: 5px; max-height: 250px; overflow-y: auto; }
+  .proj-item { display: flex; gap: 6px; align-items: stretch; }
+  .proj-open {
+    flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 14px;
+    text-align: left; padding: 7px 11px; border: 1px solid var(--border); border-radius: 4px; background: #fff;
+    color: #0f172a; font-size: 13px; cursor: pointer;
+  }
+  .proj-open:hover { background: #f1f5f9; }
+  .proj-item.current .proj-open { border-color: var(--accent); background: #eff6ff; box-shadow: inset 4px 0 0 var(--accent); cursor: default; }
+  .proj-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+  .proj-name { font-weight: 700; overflow-wrap: anywhere; }
+  .proj-noname { color: #64748b; font-style: italic; font-weight: 600; }
+  .proj-sub { color: #475569; font-size: 12px; overflow-wrap: anywhere; }
+  .proj-info { color: #64748b; font-size: 12px; white-space: nowrap; }
+  .proj-tag { font-size: 11px; font-weight: 700; color: #1d4ed8; background: #dbeafe; padding: 1px 7px; border-radius: 10px; }
+  .proj-tag.bad { color: #991b1b; background: #fee2e2; }
+  .proj-del { align-self: stretch; padding: 0 12px; font-size: 13px; }
+  .proj-empty { color: #64748b; font-size: 13px; padding: 4px 2px; }
+  .proj-note { margin-top: 8px; font-size: 12px; color: #475569; }
+  /* Едно поле „Проект“: името на активния проект + стрелка към падащия списък със запазените проекти */
+  .proj-pick { position: relative; }
+  .proj-combo { display: flex; align-items: stretch; }
+  .proj-combo input[type="text"] { flex: 1 1 auto; width: auto; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .proj-combo input[type="text"]:focus { position: relative; z-index: 1; }
+  .proj-combo-btn {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 9px;
+    border: 1px solid var(--border); border-left: 0; border-radius: 0 4px 4px 0;
+    background: #f1f5f9; color: #0f172a; font-size: 13px; cursor: pointer;
+  }
+  .proj-combo-btn:hover { background: #e2e8f0; }
+  .proj-combo-btn:focus-visible, .proj-combo-btn[aria-expanded="true"] { position: relative; z-index: 1; outline: 2px solid var(--accent); border-color: var(--accent); background: #eff6ff; }
+  .proj-combo-btn .proj-count { background: #fff; border: 1px solid var(--border); }
+  .proj-caret { color: #475569; font-size: 12px; }
+  .proj-menu-title { font-weight: 700; font-size: 13px; color: #334155; }
+  .proj-head-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .proj-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; box-sizing: border-box;
+    background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 10px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  }
+  .proj-menu[hidden] { display: none; }
+  .autosave-badge.bad { color: #fecaca; background: rgba(220, 38, 38, 0.35); }
+  @media (max-width: 640px) { .proj-info { white-space: normal; } }
+
+  @page { size: A4 landscape; margin: 10mm; }
+  @media print {
+    .print-project-summary { display: block !important; }
+    .no-print { display: none !important; }
+    body { background: #fff; padding: 0; }
+    .card { border: none; padding: 0; }
+    .tbl-input, .tbl-select { border: none !important; appearance: none; -webkit-appearance: none; }
+    #partsTable tr { break-inside: avoid; page-break-inside: avoid; }
+    /* Карти на разкроя: всяка карта е на отделен лист и се побира цяла (заглавие + чертеж) */
+    .sheets-section { break-before: page; page-break-before: always; }
+    .sheets-section:has(#sheetsOutput:empty) { display: none; }
+    .sheets-section h3 { margin: 0 0 3mm; break-after: avoid; page-break-after: avoid; }
+    #sheetsOutput .sheet-container {
+      margin: 0; padding: 0; border: none !important; border-radius: 0;
+      break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always;
+    }
+    #sheetsOutput .sheet-container:last-child { break-after: auto; page-break-after: auto; }
+    #sheetsOutput canvas { width: auto; height: auto; max-width: 100%; max-height: 156mm; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header-bar no-print">
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+    <h1>Разкрой и Кантиране на Корпусни Мебели (Компактен Разкрой)</h1>
+    <span id="autosaveBadge" class="autosave-badge" title="Таблицата и параметрите се запазват автоматично в браузъра">💾 Авто-запазване активно</span>
+  </div>
+  <div class="btn-group">
+    <button type="button" class="btn btn-outline" onclick="loadSampleCabinet()">Зареди примерен шкаф</button>
+    <label for="csvFileInput" class="btn btn-outline" style="cursor:pointer; margin-bottom:0;">📂 Импорт CSV / Проект</label>
+    <input type="file" id="csvFileInput" accept=".csv,.txt" style="display:none;" onchange="importUniversalCSV(event)">
+    <button type="button" class="btn btn-outline" onclick="exportCSV()">💾 Експорт CSV</button>
+    <button type="button" class="btn btn-outline" onclick="exportDXF()">📐 Експорт DXF (CAD)</button>
+    <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ Печат / PDF</button>
+  </div>
+</div>
+
+<!-- 1. ПАРАМЕТРИ НА ПЛОЧАТА И КОМПАКТНИЯ РАЗКРОЙ -->
+<div class="card no-print">
+  <h3>1. Данни за проекта и параметри на плочата</h3>
+  <div id="projWarn" class="warn-box" style="display:none; margin:0 0 10px;"></div>
+  <div class="project-meta-grid">
+    <div class="proj-pick" id="projPick">
+      <label for="projectName">Проект</label>
+      <div class="proj-combo">
+        <input type="text" id="projectName" placeholder="напр. Кухня / Гардероб..." oninput="onProjectMetaChange()" autocomplete="off"
+          onfocus="closeProjectMenu()" title="Име на активния проект (пише се тук). Стрелката вдясно отваря запазените проекти - избереш ли един, той става активен.">
+        <button type="button" class="proj-combo-btn" id="projMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="projMenu"
+          aria-label="Запазени проекти" onclick="toggleProjectMenu()" title="Запазени проекти - избери един и той става активен">
+          <span class="proj-count" id="projCount">0</span><span class="proj-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+      <div class="proj-menu" id="projMenu" hidden>
+        <div class="proj-head">
+          <span class="proj-menu-title">Запазени проекти</span>
+          <span class="proj-head-btns">
+            <button type="button" class="btn btn-primary" onclick="newProjectFromMenu()" title="Нов празен проект (настройките на плочата и рязането се запазват)">+ Нов проект</button>
+            <button type="button" class="btn btn-outline" onclick="deleteAllProjects()" title="Изтрива всички запазени проекти">🗑 Изтрий всички</button>
+          </span>
+        </div>
+        <div id="projectList" class="proj-list" onclick="onProjectListClick(event)"></div>
+        <div class="proj-note">Избереш ли проект от списъка, той става активен. Всеки проект се запазва автоматично в този браузър. За важните проекти пази и файл с „💾 Експорт CSV“.</div>
+      </div>
+    </div>
+    <div>
+      <label>Клиент</label>
+      <input type="text" id="clientName" placeholder="Име на клиент / обект..." oninput="onProjectMetaChange()">
+    </div>
+    <div>
+      <label>Материал</label>
+      <input type="text" id="materialName" placeholder="напр. ПДЧ 18мм Бяло / МДФ..." oninput="onProjectMetaChange()">
+    </div>
+  </div>
+  <div class="settings-grid">
+    <div>
+      <label>Избор на стандартна плоча</label>
+      <select id="presetSheet" onchange="onPresetSheetChange()">
+        <option value="mdf-2800x2070">МДФ 2800 × 2070</option>
+        <option value="pdc-2800x2070" selected>ПДЧ 2800 × 2070</option>
+        <option value="ply-2500x1250">Шперплат 2500 × 1250</option>
+        <option value="ply-1520x1520">Шперплат 1520 × 1520</option>
+        <option value="osb-2440x1220">ОСБ 2440 × 1220</option>
+        <option value="custom">Въвеждане на ръка...</option>
+      </select>
+    </div>
+    <div>
+      <label>Дължина L (мм) - по фладер</label>
+      <input type="number" id="sheetL" value="2800" min="100" onchange="onCustomSheetDimChange()">
+    </div>
+    <div>
+      <label>Ширина W (мм)</label>
+      <input type="number" id="sheetW" value="2070" min="100" onchange="onCustomSheetDimChange()">
+    </div>
+    <div>
+      <label>Дебелина на диска / Ряз (мм)</label>
+      <input type="number" id="kerf" value="4" min="0" step="0.5" onchange="calculateNesting()">
+    </div>
+    <div>
+      <label>Обрезка по краищата (мм)</label>
+      <input type="number" id="trim" value="10" min="0" onchange="calculateNesting()">
+    </div>
+    <div>
+      <label>Режим на размерите в таблицата</label>
+      <select id="dimMode" onchange="updateAllComputedCells(); calculateNesting();">
+        <option value="net">Чисти размери (за рязане)</option>
+        <option value="gross">Габаритни (извади канта)</option>
+      </select>
+    </div>
+    <div>
+      <label>Режим на компактност и рязане</label>
+      <select id="offcutMode" onchange="calculateNesting()">
+        <option value="auto">Максимално компактен (Автоматично)</option>
+        <option value="horiz">Компактни хоризонтални ивици по L</option>
+        <option value="vert">Компактни вертикални колони по W</option>
+      </select>
+    </div>
+    <div>
+      <label>Мин. страна на остатък за надпис (мм)</label>
+      <input type="number" id="minOffcutDim" value="100" min="30" step="10" onchange="calculateNesting()">
+    </div>
+    <div>
+      <label>Интензивност на оптимизацията</label>
+      <select id="effort" onchange="calculateNesting()">
+        <option value="1">Бърза (около 0.3 с)</option>
+        <option value="2" selected>Нормална (1-2 с)</option>
+        <option value="3">Задълбочена (до 5 с)</option>
+      </select>
+    </div>
+    <div>
+      <label for="cardsMode">Карти за разкрой (пакетно рязане)</label>
+      <select id="cardsMode" onchange="calculateNesting()"
+        title="Еднаквите плочи стават ЕДНА карта „× N плочи“: на пакетния циркуляр се програмира веднъж и се реже наведнъж. Броят плочи никога не се увеличава. „Най-малко карти“: възможно най-малко различни карти (най-големият остатък може да е по-малък). „Баланс с остатъка“: по-малко карти, но най-големият остатък почти не намалява. „Както досега“: всяка плоча отделно, максимален остатък.">
+        <option value="min" selected>Най-малко карти</option>
+        <option value="balance">Баланс с остатъка</option>
+        <option value="off">Както досега</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- 2. ДИРЕКТНА ТАБЛИЦА ЗА ВЪВЕЖДАНЕ И КОРЕКЦИЯ НА ДЕТАЙЛИ -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+    <h3 style="margin:0;">2. Спецификация на детайлите и кантирането (директно въвеждане)</h3>
+    <div class="btn-group no-print">
+      <button type="button" class="btn btn-primary" onclick="addNewRowAndFocus(0)">+ Добави нов ред</button>
+      <button type="button" class="btn btn-success" onclick="reoptimize()">🔄 Оптимизирай компактно</button>
+      <button type="button" class="btn btn-danger" onclick="clearAllParts()">Изчисти таблицата</button>
+    </div>
+  </div>
+
+  <div id="printProjectHeader" class="print-project-summary"></div>
+  <div id="warnArea" class="no-print"></div>
+  <div id="statsArea" class="stats-box"></div>
+
+  <div style="overflow-x:auto;">
+    <table id="partsTable">
+      <thead>
+        <tr>
+          <th style="width:38px;">№</th>
+          <th style="min-width:150px; text-align:left;">Име на детайл</th>
+          <th style="width:95px;">Дължина L<br><small>(мм по фладер)</small></th>
+          <th style="width:95px;">Ширина W<br><small>(мм напречно)</small></th>
+          <th style="width:145px;">Рязане / Габарит<br><small>(автоматично L×W)</small></th>
+          <th style="width:65px;">Брой</th>
+          <th style="width:70px;" title="Ред на кроене: детайлите с 1 се кроят първи, тези с 2 - след всички с 1, и т.н. Празно = 1.">Приор.</th>
+          <th style="width:65px;" title="Дали детайлът участва в кроенето">Крой</th>
+          <th style="width:90px;" title="Отметка = разрешено въртене на 90° (без фладер)">Въртене 90°<br><small>(Фладер)</small></th>
+          <th style="width:75px;">Кант Д1</th>
+          <th style="width:75px;">Кант Д2</th>
+          <th style="width:75px;">Кант Ш1</th>
+          <th style="width:75px;">Кант Ш2</th>
+          <th class="no-print" style="width:45px;">Изтрий</th>
+        </tr>
+      </thead>
+      <tbody id="partsTbody"></tbody>
+    </table>
+  </div>
+
+  
+</div>
+
+<!-- 3. КАРТИ НА РАЗКРОЯ -->
+<div class="card sheets-section">
+  <h3>3. Карти на разкроя <span id="nestStatus" class="nest-status no-print"></span></h3>
+  
+  <div id="sheetsOutput"></div>
+</div>
+
+<script id="nestCoreSrc" type="text/plain">
+/* ===== РАЗКРОЙ: ядро (без DOM). Работи във Web Worker, в основната нишка и в Node ===== */
+(function (root) {
+'use strict';
+
+// Индекси на метриките M: 0 плочи, 1 най-голям единичен остатък, 2 сума(най-голям остатък/плоча),
+// 3 сума площ на обвивката, 4 сума периметър на обвивката, 5 сума годни остатъци
+// objective 'v2' = точно редът на оценката от v2; 'v3' = най-голям единичен остатък преди сумата по плочи
+function metricsBetter(A, B, obj) {
+  if (A[0] !== B[0]) return A[0] < B[0];
+  if (obj !== 'v2' && A[1] !== B[1]) return A[1] > B[1];
+  if (A[2] !== B[2]) return A[2] > B[2];
+  if (A[3] !== B[3]) return A[3] < B[3];
+  if (A[4] !== B[4]) return A[4] < B[4];
+  return A[5] > B[5];
+}
+
+// Детайли, които не се побират дори на празна плоча (след обрезката) -> индекси
+function findOversize(items, UL, UW) {
+  var bad = [];
+  for (var i = 0; i < items.length; i++) {
+    var w = items[i].w, h = items[i].h;
+    var fits = (w <= UL && h <= UW) || (items[i].rot && h <= UL && w <= UW);
+    if (!fits) bad.push(i);
+  }
+  return bad;
+}
+
+// Бърз декодер: подрежда детайлите по даден приоритетен ред. Логиката е 1:1 с runCompactPass от v2,
+// но без заделяне на обекти, с пропускане на еднакви детайли и ранно прекъсване при повече плочи.
+// ПРИОРИТЕТ: различните числа в колоната „Приор.“ образуват нива (1, 2, 3 ...). Първо се полагат всички детайли
+// от най-малкото число и едва когато те свършат - тези от следващото. Следващото ниво може да ползва само остатъка
+// на последно отворената плоча и нови плочи, но никога по-ранни плочи - така по-голямото число винаги се крои след по-малкото.
+function makeDecoder(P) {
+  var n = P.n, W = P.W, H = P.H, ROT = P.ROT, TID = P.TID, nT = P.nT;
+  var TW = P.TW, TH = P.TH, TR = P.TR, typeCnt = P.typeCnt, items = P.items;
+  var tierTypes = P.tierTypes;   // видовете детайли, групирани по ниво на приоритет (по възходящ ред на числото)
+  var CLS = P.CLS;               // клас на детайла (еднакви име, размер, въртене, приоритет и кант) - за „картите“
+  var UL = P.UL, UW = P.UW, kerf = P.kerf, minOff = P.minOff;
+  var cap2 = n + 6;
+  // За всеки вид детайл (еднакви L, W и въртене) се пазят позициите му в реда на подреждане.
+  // Само най-ранният още непоставен детайл на вида („главата“) може да бъде избран - както във v2.
+  var typeStart = new Int32Array(nT + 1), typePos = new Int32Array(n + 1);
+  var typePtr = new Int32Array(nT + 1), typeFill = new Int32Array(nT + 1);
+  for (var ti = 0; ti < nT; ti++) typeStart[ti + 1] = typeStart[ti] + typeCnt[ti];
+  // активни са само видовете на текущото ниво: така търсенето не губи време с детайли, които още не са на ред
+  var act = new Int32Array(nT + 1), actPos = new Int32Array(nT + 1);
+  var RX = new Float64Array(cap2), RY = new Float64Array(cap2), RW = new Float64Array(cap2), RH = new Float64Array(cap2);
+  var RM = new Uint8Array(cap2), RD = new Int32Array(cap2);
+  var sidx = new Int32Array(cap2);
+  var M = new Float64Array(6);
+  var out = null;
+
+  function addRect(k, x, y, w, h, m, d) {
+    RX[k] = x; RY[k] = y; RW[k] = w; RH[k] = h; RM[k] = m; RD[k] = d;
+    return k + 1;
+  }
+
+  // order: Int32Array с индекси на детайли; mainS 0..5, subS 0..3, fitR 0..3
+  // cap: най-много плочи, които са допустими (над тях -> прекъсва и връща false)
+  function decode(order, mainS, subS, fitR, cap, rec) {
+    var p, i, k;
+    for (i = 0; i < nT; i++) { typePtr[i] = 0; typeFill[i] = 0; }
+    for (p = 0; p < n; p++) { var tq = TID[order[p]]; typePos[typeStart[tq] + typeFill[tq]++] = p; }
+    var curTier = 0, tl = tierTypes[0], remaining = n, actN = tl.length;
+    for (i = 0; i < actN; i++) { act[i] = tl[i]; actPos[tl[i]] = i; }
+    var sheets = 0, largest = 0, sumMax = 0, bboxA = 0, bboxP = 0, sumUse = 0;
+    var outSheets = rec ? [] : null;
+
+    while (remaining > 0) {
+      if (sheets >= cap) return false;
+      var rc = addRect(0, 0, 0, UL, UW, 1, 0);
+      var maxX = 0, maxY = 0, placedN = 0;
+      var placedParts = rec ? [] : null;
+
+      while (remaining > 0) {
+        // 1. Първо уплътняваме вече отворените ивици/джобове (подредени по ъгъл, после по площ)
+        var sc = 0;
+        for (i = 0; i < rc; i++) {
+          if (RM[i]) continue;
+          var k1 = RX[i] + RY[i], k2 = RW[i] * RH[i], j = sc - 1;
+          while (j >= 0) {
+            var q = sidx[j], q1 = RX[q] + RY[q];
+            if (q1 > k1 || (q1 === k1 && RW[q] * RH[q] > k2)) { sidx[j + 1] = q; j--; } else break;
+          }
+          sidx[j + 1] = i; sc++;
+        }
+
+        var found = false, fhp = -1, ft = -1, fri = -1, frot = 0, fpw = 0, fph = 0;
+        for (var s = 0; s < sc && !found; s++) {
+          var ri = sidx[s], rx = RX[ri], ry = RY[ri], rw = RW[ri], rh = RH[ri], rarea = rw * rh;
+          var have = false, b0 = 0, b1 = 0, b2 = 0, b3 = 0, bhp = 0;
+          for (var ai0 = 0; ai0 < actN; ai0++) {
+            var t = act[ai0], iw = TW[t], ih = TH[t], hp = typePos[typeStart[t] + typePtr[t]];
+            for (var o = 0; o < 2; o++) {
+              var pw, ph;
+              if (o === 0) { if (iw > rw || ih > rh) continue; pw = iw; ph = ih; }
+              else { if (!TR[t] || ih > rw || iw > rh) continue; pw = ih; ph = iw; }
+              var wDiff = rw - pw, hDiff = rh - ph, areaDiff = rarea - pw * ph;
+              var shortDiff = wDiff < hDiff ? wDiff : hDiff;
+              var alignRank = (wDiff === 0 && hDiff === 0) ? 0 : ((wDiff === 0 || hDiff === 0) ? 1 : 2);
+              var s0, s1, s2, s3;
+              if (fitR === 0) { s0 = alignRank; s1 = shortDiff; s2 = areaDiff; s3 = -(pw * ph); }
+              else if (fitR === 1) { s0 = areaDiff; s1 = shortDiff; s2 = alignRank; s3 = 0; }
+              else if (fitR === 2) {
+                var mc1 = (rx + pw) / UL, mc2 = (ry + ph) / UW;
+                s0 = alignRank; s1 = Math.round((mc1 > mc2 ? mc1 : mc2) * 1000); s2 = shortDiff; s3 = areaDiff;
+              } else { s0 = shortDiff; s1 = areaDiff; s2 = alignRank; s3 = 0; }
+              // при равен резултат печели детайлът с по-ранна позиция (както при последователното обхождане във v2)
+              if (!have || s0 < b0 || (s0 === b0 && (s1 < b1 || (s1 === b1 && (s2 < b2 || (s2 === b2 && (s3 < b3 || (s3 === b3 && hp < bhp)))))))) {
+                have = true; b0 = s0; b1 = s1; b2 = s2; b3 = s3; bhp = hp;
+                fhp = hp; ft = t; fri = ri; frot = o; fpw = pw; fph = ph;
+              }
+            }
+          }
+          if (have) found = true;
+        }
+
+        // 2. Ако нищо не влиза в отворен джоб -> нова ивица/секция в главния остатък
+        if (!found) {
+          for (i = 0; i < rc && !found; i++) {
+            if (!RM[i]) continue;
+            var mrw = RW[i], mrh = RH[i], bestHp = -1, bestT = -1;
+            for (var ai1 = 0; ai1 < actN; ai1++) {   // първият по ред детайл, който се побира
+              var t1 = act[ai1], w1 = TW[t1], h1 = TH[t1];
+              if (!((w1 <= mrw && h1 <= mrh) || (TR[t1] === 1 && h1 <= mrw && w1 <= mrh))) continue;
+              var hp1 = typePos[typeStart[t1] + typePtr[t1]];
+              if (bestT === -1 || hp1 < bestHp) { bestT = t1; bestHp = hp1; }
+            }
+            if (bestT === -1) continue;
+            var iw2 = TW[bestT], ih2 = TH[bestT];
+            var f0 = (iw2 <= mrw && ih2 <= mrh);
+            var f1 = (TR[bestT] === 1 && ih2 <= mrw && iw2 <= mrh);
+            var chRot;
+            if (f0 && f1) {
+              chRot = 0;
+              if (mainS === 0 && iw2 < ih2) chRot = 1;
+              else if (mainS === 1 && ih2 < iw2) chRot = 1;
+              else {
+                var box0 = Math.max(RX[i] + iw2, RY[i] + ih2), box1 = Math.max(RX[i] + ih2, RY[i] + iw2);
+                if (box1 < box0) chRot = 1;
+              }
+            } else chRot = f0 ? 0 : 1;
+            found = true; fhp = bestHp; ft = bestT; fri = i; frot = chRot;
+            fpw = chRot ? ih2 : iw2; fph = chRot ? iw2 : ih2;
+          }
+        }
+        if (!found) break;
+
+        // 3. Поставяне
+        var item = order[fhp];
+        remaining--;
+        if (++typePtr[ft] === typeCnt[ft]) {   // видът е свършил -> маха се от списъка на активните
+          var apos = actPos[ft], lastT = act[actN - 1];
+          act[apos] = lastT; actPos[lastT] = apos; actN--;
+          if (actN === 0 && remaining > 0) {   // нивото е изчерпано -> започва следващото число (на същата плоча, ако има място)
+            tl = tierTypes[++curTier]; actN = tl.length;
+            for (i = 0; i < actN; i++) { act[i] = tl[i]; actPos[tl[i]] = i; }
+          }
+        }
+        var X = RX[fri], Y = RY[fri], RWd = RW[fri], RHd = RH[fri], isMain = RM[fri], depth = RD[fri];
+        for (k = fri; k < rc - 1; k++) {
+          RX[k] = RX[k + 1]; RY[k] = RY[k + 1]; RW[k] = RW[k + 1]; RH[k] = RH[k + 1]; RM[k] = RM[k + 1]; RD[k] = RD[k + 1];
+        }
+        rc--;
+        placedN++;
+        if (X + fpw > maxX) maxX = X + fpw;
+        if (Y + fph > maxY) maxY = Y + fph;
+        if (rec) {
+          var itm = items[item];
+          placedParts.push({
+            id: itm.id, cls: CLS[item], name: itm.name, x: X, y: Y, w: fpw, h: fph, origL: itm.w, origW: itm.h, rotated: frot === 1, priority: itm.priority,
+            edges: frot
+              ? { top: itm.eW1, bottom: itm.eW2, left: itm.eL1, right: itm.eL2 }
+              : { top: itm.eL1, bottom: itm.eL2, left: itm.eW1, right: itm.eW2 }
+          });
+        }
+
+        var remW = RWd - fpw - kerf, remH = RHd - fph - kerf;
+        var hE = 0, vE = 0, hA = 0, vA = 0;
+        if (isMain ? (mainS === 4) : (subS === 0)) {
+          for (var ai = 0; ai < actN; ai++) {
+            var tt = act[ai], uw = TW[tt], uh = TH[tt];
+            for (var oo = 0; oo < 2; oo++) {
+              var qw, qh;
+              if (oo === 0) { qw = uw; qh = uh; } else { if (!TR[tt]) break; qw = uh; qh = uw; }
+              if (remW > 0 && qw <= remW && qh <= fph) {
+                var a1 = qw * qh;
+                if (a1 > hA) hA = a1;
+                if (Math.abs(fph - qh) <= 15 && a1 > hE) hE = a1;
+              }
+              if (remH > 0 && qw <= fpw && qh <= remH) {
+                var a2 = qw * qh;
+                if (a2 > vA) vA = a2;
+                if (Math.abs(fpw - qw) <= 15 && a2 > vE) vE = a2;
+              }
+            }
+          }
+        }
+
+        if (isMain) {
+          var hMain = RWd * (remH > 0 ? remH : 0), vMain = (remW > 0 ? remW : 0) * RHd;
+          var cutHoriz;
+          if (mainS === 0) cutHoriz = true;
+          else if (mainS === 1) cutHoriz = false;
+          else if (mainS === 2) cutHoriz = (depth === 0);
+          else if (mainS === 3) cutHoriz = (depth > 0);
+          else if (mainS === 4) cutHoriz = hE > vE ? true : (vE > hE ? false : (hMain >= vMain));
+          else cutHoriz = (hMain >= vMain);
+          if (cutHoriz) {
+            if (remW > 0) rc = addRect(rc, X + fpw + kerf, Y, remW, fph, 0, depth + 1);
+            if (remH > 0) rc = addRect(rc, X, Y + fph + kerf, RWd, remH, 1, depth + 1);
+          } else {
+            if (remH > 0) rc = addRect(rc, X, Y + fph + kerf, fpw, remH, 0, depth + 1);
+            if (remW > 0) rc = addRect(rc, X + fpw + kerf, Y, remW, RHd, 1, depth + 1);
+          }
+        } else {
+          var wPos = remW > 0 ? remW : 0, hPos = remH > 0 ? remH : 0, splitHoriz;
+          if (subS === 0) {
+            if (vE > hE) splitHoriz = false;
+            else if (hE > vE) splitHoriz = true;
+            else if (vA > hA) splitHoriz = false;
+            else if (hA > vA) splitHoriz = true;
+            else splitHoriz = (Math.max(wPos * fph, RWd * hPos) >= Math.max(fpw * hPos, wPos * RHd));
+          } else if (subS === 1) {
+            splitHoriz = (Math.max(wPos * fph, RWd * hPos) >= Math.max(fpw * hPos, wPos * RHd));
+          } else splitHoriz = (subS === 2);
+          if (splitHoriz) {
+            if (remW > 0) rc = addRect(rc, X + fpw + kerf, Y, remW, fph, 0, depth);
+            if (remH > 0) rc = addRect(rc, X, Y + fph + kerf, RWd, remH, 0, depth);
+          } else {
+            if (remH > 0) rc = addRect(rc, X, Y + fph + kerf, fpw, remH, 0, depth);
+            if (remW > 0) rc = addRect(rc, X + fpw + kerf, Y, remW, RHd, 0, depth);
+          }
+        }
+      }
+
+      if (placedN === 0) return false; // нищо не се побира на празна плоча (предпазител срещу безкраен цикъл)
+
+      var sheetMax = 0;
+      for (i = 0; i < rc; i++) {
+        var mn = RW[i] < RH[i] ? RW[i] : RH[i];
+        if (mn >= minOff) {
+          var ar = RW[i] * RH[i];
+          if (ar > sheetMax) sheetMax = ar;
+          sumUse += ar;
+        }
+      }
+      if (sheetMax > largest) largest = sheetMax;
+      sumMax += sheetMax; bboxA += maxX * maxY; bboxP += maxX + maxY;
+      if (rec) {
+        var fr = [];
+        for (i = 0; i < rc; i++) fr.push({ x: RX[i], y: RY[i], w: RW[i], h: RH[i] });
+        outSheets.push({ placedParts: placedParts, freeRects: fr });
+      }
+      sheets++;
+    }
+
+    M[0] = sheets; M[1] = largest; M[2] = sumMax; M[3] = bboxA; M[4] = bboxP; M[5] = sumUse;
+    out = outSheets;
+    return true;
+  }
+
+  return { decode: decode, M: M, getOut: function () { return out; } };
+}
+
+function mulberry32(a) {
+  a = a >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+
+// Брой оценки в търсенето при дадена интензивност (0 = само класическите 768 комбинации като във v2)
+function searchBudget(effort, n) {
+  if (!effort || n < 3) return 0;
+  var K = [0, 1.5e5, 9e5, 3e6][Math.min(3, effort)];
+  return Math.max(200, Math.round(K / Math.max(n, 8)));
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// „КАРТИ“ НА РАЗКРОЯ. Плочи с еднакво съдържание (същите детайли с имена и кант на същите места) са ЕДНА карта:
+// на пласт машина се програмира веднъж и се реже пакетно. Затова по-малко различни карти = по-лесно програмиране.
+// ---------------------------------------------------------------------------------------------------------------
+function r2(v) { return Math.round(v * 100) / 100; }
+
+// Подпис на плочата: еднакъв подпис = една и съща карта
+function sheetSig(sh) {
+  var a = [], i, p, e, U = '\u001f';
+  for (i = 0; i < sh.placedParts.length; i++) {
+    p = sh.placedParts[i]; e = p.edges;
+    a.push(p.name + U + p.origL + U + p.origW + U + (p.rotated ? 1 : 0) + U + p.priority + U +
+      e.top + U + e.bottom + U + e.left + U + e.right + U + r2(p.x) + U + r2(p.y) + U + r2(p.w) + U + r2(p.h));
+  }
+  a.sort();
+  return a.join('\u001e');
+}
+
+// Показатели на една плоча - същите като в декодера: [най-голям годен остатък, сума годни остатъци, площ и периметър на обвивката]
+function sheetStats(sh, minOff) {
+  var mx = 0, my = 0, i, p, r, mn, ar, big = 0, use = 0;
+  for (i = 0; i < sh.placedParts.length; i++) {
+    p = sh.placedParts[i];
+    if (p.x + p.w > mx) mx = p.x + p.w;
+    if (p.y + p.h > my) my = p.y + p.h;
+  }
+  for (i = 0; i < sh.freeRects.length; i++) {
+    r = sh.freeRects[i]; mn = r.w < r.h ? r.w : r.h;
+    if (mn >= minOff) { ar = r.w * r.h; if (ar > big) big = ar; use += ar; }
+  }
+  return [big, use, mx * my, mx + my];
+}
+
+// Метриките на цял разкрой по плочите му (в реда на масива M: плочи, най-голям остатък, сума по плочи, обвивка площ, обвивка периметър, годни остатъци)
+function metricsOfSheets(sheets, minOff) {
+  var big = 0, sumMax = 0, bA = 0, bP = 0, use = 0, i, st;
+  for (i = 0; i < sheets.length; i++) {
+    st = sheetStats(sheets[i], minOff);
+    if (st[0] > big) big = st[0];
+    sumMax += st[0]; use += st[1]; bA += st[2]; bP += st[3];
+  }
+  return { sheets: sheets.length, largest: big, sumMax: sumMax, bboxA: bA, bboxP: bP, sumUse: use };
+}
+
+function metricsArr(m) { return [m.sheets, m.largest, m.sumMax, m.bboxA, m.bboxP, m.sumUse]; }
+
+// Консолидиране: от най-добрия разкрой (S0 плочи) търси разкрой със същия или по-малък брой плочи, но с по-малко различни карти.
+// Работи с вектори „брой детайли по клас“ (клас = еднакви име, размер, въртене, приоритет и кант - взаимозаменяеми детайли).
+//   (А) клониране: плоча от „опашката“ се повтаря r пъти, а останалото се реже наново;
+//   (Б) m-кратен пакет: реже се поръчка с 1/m от детайлите и първите k плочи от нея се повтарят по m пъти.
+// Приема се само разкрой, който НЕ е с повече плочи от най-добрия досега. Детерминирано (зависи само от входа, не от скоростта).
+// Генератор: връща управлението след всяка малка порция работа, за да не се блокира страницата.
+function* consolidateGen(C) {
+  var K = C.K, reps = C.reps, UL = C.UL, UW = C.UW, area = C.area, tier = C.tier, multi = C.nTiers > 1, obj = C.objective;
+  var info = new Map();
+  function infoOf(sh) {
+    var f = info.get(sh);
+    if (f) return f;
+    var cnt = new Int32Array(K), lo = 1e9, hi = -1e9, i, c;
+    for (i = 0; i < sh.placedParts.length; i++) cnt[sh.placedParts[i].cls]++;
+    for (c = 0; c < K; c++) if (cnt[c] > 0) { if (tier[c] < lo) lo = tier[c]; if (tier[c] > hi) hi = tier[c]; }
+    f = { cnt: cnt, lo: lo, hi: hi, sig: sh.sig !== undefined ? sh.sig : sheetSig(sh), st: sheetStats(sh, C.minOff) };
+    info.set(sh, f);
+    return f;
+  }
+
+  // Решава поръчка, дадена с вектор по клас, с бърз вариант на ядрото (cap = най-много допустими плочи; null ако не се побира)
+  function* solveInst(vec, effort, cap, modes) {
+    var its = [], cl = [], c, j;
+    for (c = 0; c < K; c++) for (j = 0; j < vec[c]; j++) { its.push(reps[c]); cl.push(c); }
+    if (!its.length) return [];
+    modes = modes || C.subModes;
+    C.work += its.length * (8 * modes.length * 16 + (effort ? searchBudget(effort, its.length) : 0));   // мярка за работата (не за времето): прави резултата независим от скоростта
+    var s = createSolver({ items: its, cls: cl, usableL: UL, usableW: UW, kerf: C.kerf, minOff: C.minOff, objective: obj,
+      effort: effort, mainModes: modes, seed: C.seed, cap: cap, cards: false });
+    while (!s.step(6).done) yield;
+    var b = s.getBest();
+    return b.metrics ? b.sheets : null;
+  }
+
+  // ent: [{sh, r}] - плочата sh се повтаря r пъти
+  function evalEnt(ent) {
+    var seen = new Set(), pl = 0, big = 0, sumMax = 0, bA = 0, bP = 0, use = 0, i, e, f;
+    for (i = 0; i < ent.length; i++) {
+      e = ent[i]; f = infoOf(e.sh);
+      seen.add(f.sig); pl += e.r;
+      if (f.st[0] > big) big = f.st[0];
+      sumMax += e.r * f.st[0]; use += e.r * f.st[1]; bA += e.r * f.st[2]; bP += e.r * f.st[3];
+    }
+    return { pl: pl, cards: seen.size, M: [pl, big, sumMax, bA, bP, use] };
+  }
+
+  function byTier(a, b) { var x = infoOf(a.sh), y = infoOf(b.sh); return (x.lo - y.lo) || (x.hi - y.hi); }
+
+  // Приоритет: плочите, подредени по (най-малко, най-много) число, трябва да са във възходящ ред - детайл с по-голямо число не може да е на по-ранна плоча
+  function tiersOk(ent) {
+    if (!multi) return true;
+    var a = ent.slice().sort(byTier), i, j;
+    for (i = 0; i < a.length; i++) for (j = i + 1; j < a.length; j++) if (infoOf(a[i].sh).hi > infoOf(a[j].sh).lo) return false;
+    return true;
+  }
+
+  var base = C.base, S0 = base.length, c, i, j, m, k, r, ci;
+  var baseEnt = base.map(function (sh) { return { sh: sh, r: 1 }; });
+  var ev0 = evalEnt(baseEnt);
+  var cur = { groups: [], tail: base, rem: C.T0, pl: ev0.pl, cards: ev0.cards, M: ev0.M };
+  if (cur.cards <= 1) return null;
+  C.minLargest = (C.keepRatio || 0) * ev0.M[1] - 1e-6;   // режим „баланс“: най-големият остатък не бива да пада под този дял от началния
+  C.work = 0;
+
+  for (var round = 0; round < C.rounds; round++) {
+    var T = cur.rem, tail = cur.tail, cands = [], seenSig = new Set();
+    var gPl = cur.pl - tail.length;   // плочи във вече приетите пакети
+    // (А) клониране на плоча от опашката
+    for (i = 0; i < tail.length; i++) {
+      var fi = infoOf(tail[i]);
+      if (seenSig.has(fi.sig)) continue;
+      seenSig.add(fi.sig);
+      if (fi.lo !== fi.hi && multi) continue;   // плоча със смесени приоритети не се повтаря
+      var have = 0, rmax = 1e9;
+      for (j = 0; j < tail.length; j++) if (infoOf(tail[j]).sig === fi.sig) have++;
+      for (c = 0; c < K; c++) if (fi.cnt[c] > 0) rmax = Math.min(rmax, Math.floor(T[c] / fi.cnt[c]));
+      for (r = Math.max(2, have + 1); r <= rmax; r++) {
+        var remA = new Int32Array(K);
+        for (c = 0; c < K; c++) remA[c] = T[c] - r * fi.cnt[c];
+        cands.push({ groups: [{ sh: tail[i], r: r }], pl: r, rem: remA });
+      }
+    }
+    // (Б) m-кратен пакет: поръчка с 1/m от детайлите
+    for (m = 2; m <= C.mmax; m++) {
+      var Tm = new Int32Array(K), tot = 0;
+      for (c = 0; c < K; c++) { Tm[c] = Math.floor(T[c] / m); tot += Tm[c]; }
+      if (!tot || C.work > C.maxWork) break;   // няма какво да се реже или бюджетът за работа е изчерпан
+      var sub = yield* solveInst(Tm, C.subEffort, Infinity);
+      if (!sub || !sub.length) continue;
+      var cum = new Int32Array(K);
+      for (k = 1; k <= sub.length; k++) {
+        var fk = infoOf(sub[k - 1]);
+        if (multi && fk.lo !== fk.hi) break;
+        if (m * k > cur.pl - gPl) break;
+        for (c = 0; c < K; c++) cum[c] += fk.cnt[c];
+        var remB = new Int32Array(K), gs = [];
+        for (c = 0; c < K; c++) remB[c] = T[c] - m * cum[c];
+        for (j = 0; j < k; j++) gs.push({ sh: sub[j], r: m });
+        cands.push({ groups: gs, pl: m * k, rem: remB });
+      }
+    }
+    // оценка на кандидатите. 1) груба: опашката се реже бързо (един режим) с бюджет „най-много толкова плочи“;
+    // 2) най-добрите няколко се режат наново с пълния набор режими и от тях се избира най-добрият
+    var scr = [];
+    for (ci = 0; ci < cands.length; ci++) {
+      if (C.work > C.maxWork) break;
+      C.prog.v = (round + 0.7 * ci / cands.length) / C.rounds;
+      var cd = cands[ci], budget = cur.pl - gPl - cd.pl;
+      if (budget < 0) continue;
+      var remArea = 0;
+      for (c = 0; c < K; c++) remArea += cd.rem[c] * area[c];
+      if (Math.ceil(remArea / (UL * UW) - 1e-9) > budget) continue;   // и по площ няма как да се побере
+      var tl = yield* solveInst(cd.rem, C.tailEffort, budget, C.screenModes);
+      if (!tl) continue;
+      var ent = cur.groups.concat(cd.groups);
+      for (j = 0; j < tl.length; j++) ent.push({ sh: tl[j], r: 1 });
+      if (!tiersOk(ent)) continue;
+      var ev = evalEnt(ent);
+      if (ev.M[1] < C.minLargest) continue;   // най-големият остатък не бива да пада под допустимия дял от началния
+      scr.push({ cd: cd, budget: budget, ev: ev, tl: tl });
+      yield;
+    }
+    scr.sort(function (x, y) {
+      return (x.ev.pl - y.ev.pl) || (x.ev.cards - y.ev.cards) || (metricsBetter(x.ev.M, y.ev.M, obj) ? -1 : (metricsBetter(y.ev.M, x.ev.M, obj) ? 1 : 0));
+    });
+    var bestC = null, topN = C.screenModes === C.subModes ? 0 : Math.min(C.refine, scr.length);
+    function consider(cd, tl, ev) {
+      if (!bestC || ev.pl < bestC.pl || (ev.pl === bestC.pl && (ev.cards < bestC.cards || (ev.cards === bestC.cards && metricsBetter(ev.M, bestC.M, obj))))) {
+        bestC = { groups: cur.groups.concat(cd.groups), tail: tl, rem: cd.rem, pl: ev.pl, cards: ev.cards, M: ev.M };
+      }
+    }
+    if (!topN && scr.length) consider(scr[0].cd, scr[0].tl, scr[0].ev);
+    for (ci = 0; ci < topN; ci++) {
+      var sc = scr[ci], tl2 = yield* solveInst(sc.cd.rem, C.tailEffort, sc.budget, C.subModes);
+      if (!tl2) { consider(sc.cd, sc.tl, sc.ev); continue; }
+      var ent2 = cur.groups.concat(sc.cd.groups);
+      for (j = 0; j < tl2.length; j++) ent2.push({ sh: tl2[j], r: 1 });
+      var ev2 = evalEnt(ent2);
+      if (!tiersOk(ent2) || ev2.M[1] < C.minLargest) { consider(sc.cd, sc.tl, sc.ev); continue; }
+      consider(sc.cd, tl2, ev2);
+      if (ev2.pl > sc.ev.pl || (ev2.pl === sc.ev.pl && ev2.cards > sc.ev.cards)) consider(sc.cd, sc.tl, sc.ev);
+    }
+    if (bestC && (bestC.pl < cur.pl || (bestC.pl === cur.pl && bestC.cards < cur.cards))) cur = bestC;
+    else break;
+  }
+  if (C.polish > 0 && cur.groups.length && cur.tail.length) {
+    // последен шанс: опашката се реже наново с по-голяма интензивност (по-голям остатък), без да се губят плочи или карти
+    var tl2p = yield* solveInst(cur.rem, C.polish, cur.tail.length, C.subModes);
+    if (tl2p) {
+      var ent3 = cur.groups.slice();
+      for (j = 0; j < tl2p.length; j++) ent3.push({ sh: tl2p[j], r: 1 });
+      if (tiersOk(ent3)) {
+        var ev3 = evalEnt(ent3);
+        if (ev3.pl <= cur.pl && ev3.cards <= cur.cards && ev3.M[1] > cur.M[1]) cur = { groups: cur.groups, tail: tl2p, rem: cur.rem, pl: ev3.pl, cards: ev3.cards, M: ev3.M };
+      }
+    }
+  }
+  C.prog.v = 1;
+  if (!cur.groups.length) return null;
+
+  // крайният ред: по приоритет (ако има), след това еднаквите плочи една до друга (в реда на първата поява)
+  var ents = cur.groups.map(function (g) { return g; });
+  cur.tail.forEach(function (sh) { ents.push({ sh: sh, r: 1 }); });
+  if (multi) ents.sort(byTier);
+  var bySig = new Map(), order = [];
+  ents.forEach(function (e) {
+    var sg = infoOf(e.sh).sig;
+    if (!bySig.has(sg)) { bySig.set(sg, []); order.push(sg); }
+    for (var q = 0; q < e.r; q++) bySig.get(sg).push(e.sh);
+  });
+  var list = [];
+  order.forEach(function (sg) {
+    bySig.get(sg).forEach(function (sh) { list.push({ placedParts: sh.placedParts, freeRects: sh.freeRects, sig: sg }); });
+  });
+
+  // предпазна проверка: същите детайли (по клас), не повече плочи от началните
+  var got = new Int32Array(K);
+  ents.forEach(function (e) { var f = infoOf(e.sh); for (var q = 0; q < K; q++) got[q] += e.r * f.cnt[q]; });
+  for (c = 0; c < K; c++) if (got[c] !== C.T0[c]) return null;
+  if (list.length > S0) return null;
+  return list;
+}
+
+function createSolver(inp) {
+  var items = inp.items, n = items.length, i;
+  var P = { n: n, items: items, UL: inp.usableL, UW: inp.usableW, kerf: inp.kerf || 0, minOff: inp.minOff || 100 };
+  var W = P.W = new Float64Array(n), H = P.H = new Float64Array(n);
+  // Приоритет: по-малкото число се крои първо. Различните числа (по възходящ ред) образуват нива 0, 1, 2 ...
+  var PRI = new Int32Array(n), prList = [], pv;
+  for (i = 0; i < n; i++) {
+    pv = parseInt(items[i].priority, 10);
+    PRI[i] = isFinite(pv) ? pv : 1;
+    if (prList.indexOf(PRI[i]) < 0) prList.push(PRI[i]);
+  }
+  prList.sort(function (a, b) { return a - b; });
+  var TIER = new Int32Array(n);
+  for (i = 0; i < n; i++) TIER[i] = prList.indexOf(PRI[i]);
+  P.nTiers = prList.length;
+  var ROT = P.ROT = new Uint8Array(n), TID = P.TID = new Int32Array(n);
+  var tmap = {}, TW = [], TH = [], TR = [], TTIER = [], cnt = [], wC = {}, hC = {};
+  for (i = 0; i < n; i++) {
+    W[i] = items[i].w; H[i] = items[i].h; ROT[i] = items[i].rot ? 1 : 0;
+    var key = W[i] + '|' + H[i] + '|' + ROT[i] + '|' + TIER[i];   // еднакви размери с различен приоритет са различни видове
+    var t = tmap[key];
+    if (t === undefined) { t = TW.length; tmap[key] = t; TW.push(W[i]); TH.push(H[i]); TR.push(ROT[i]); TTIER.push(TIER[i]); cnt.push(0); }
+    TID[i] = t; cnt[t]++;
+    wC[W[i]] = (wC[W[i]] || 0) + 1; hC[H[i]] = (hC[H[i]] || 0) + 1;
+  }
+  P.nT = TW.length; P.TW = TW; P.TH = TH; P.TR = TR; P.typeCnt = Int32Array.from(cnt);
+  var tierLists = [];
+  for (i = 0; i < prList.length; i++) tierLists.push([]);
+  for (i = 0; i < TW.length; i++) tierLists[TTIER[i]].push(i);
+  P.tierTypes = tierLists.length ? tierLists.map(function (a) { return Int32Array.from(a); }) : [new Int32Array(0)];
+
+  // Класове (за „картите“): еднакви име, размер, въртене, приоритет и кант = напълно взаимозаменяеми детайли
+  var CLS = P.CLS = new Int32Array(n), cReps = [], cIdx = [], cCnt = [];
+  if (inp.cls) { for (i = 0; i < n; i++) CLS[i] = inp.cls[i]; }
+  else {
+    var cmap = {}, US = '\u001f', cit, ckey, cc;
+    for (i = 0; i < n; i++) {
+      cit = items[i];
+      ckey = cit.name + US + cit.w + US + cit.h + US + (cit.rot ? 1 : 0) + US + cit.priority + US + (cit.eL1 || 0) + US + (cit.eL2 || 0) + US + (cit.eW1 || 0) + US + (cit.eW2 || 0);
+      cc = cmap[ckey];
+      if (cc === undefined) { cc = cReps.length; cmap[ckey] = cc; cReps.push(cit); cIdx.push(i); cCnt.push(0); }
+      CLS[i] = cc; cCnt[cc]++;
+    }
+  }
+
+  var dec = makeDecoder(P), M = dec.M;
+  var obj = inp.objective || 'v3';
+  var mainModes = inp.mainModes || [0, 1, 2, 3, 4, 5];
+  var cards = !!inp.cards && n > 0 && !inp.cls;           // „карти“: след търсенето се консолидират еднаквите плочи (без повече плочи)
+  var capInit = inp.cap !== undefined ? inp.cap : Infinity;   // най-много допустими плочи (за бързите вътрешни решавания)
+
+  var diffPri = P.nTiers > 1;   // при различни приоритети всяка начална подредба започва по приоритет
+  var sorters = [
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || ((H[b] - H[a]) || (W[b] - W[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || ((W[b] - W[a]) || (H[b] - H[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || (((W[b] * H[b]) - (W[a] * H[a])) || (H[b] - H[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || (((hC[H[b]] > 1 ? H[b] : 0) - (hC[H[a]] > 1 ? H[a] : 0)) || (H[b] - H[a]) || (W[b] - W[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || (((wC[W[b]] > 1 ? W[b] : 0) - (wC[W[a]] > 1 ? W[a] : 0)) || (W[b] - W[a]) || (H[b] - H[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || ((Math.max(W[b], H[b]) - Math.max(W[a], H[a])) || (W[b] * H[b] - W[a] * H[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || (((W[b] + H[b]) - (W[a] + H[a])) || (H[b] - H[a])); },
+    function (a, b) { return (diffPri ? (PRI[a] - PRI[b]) : 0) || ((Math.min(W[b], H[b]) - Math.min(W[a], H[a])) || (Math.max(W[b], H[b]) - Math.max(W[a], H[a]))); }
+  ];
+  var orders = [];
+  function getOrder(si) {
+    if (!orders[si]) {
+      var arr = [];
+      for (var q = 0; q < n; q++) arr.push(q);
+      arr.sort(sorters[si]);
+      orders[si] = Int32Array.from(arr);
+    }
+    return orders[si];
+  }
+
+  var bestM = new Float64Array(6), hasBest = false, bestOrder = new Int32Array(n), bestP = [0, 0, 0], bestVersion = 0;
+  // фази: 0 класически комбинации, 1 локално търсене, 2 консолидиране на картите (само при cards), след това край
+  var PH_CONS = 2, PH_DONE = cards ? 3 : 2;
+  var phase = n === 0 ? PH_DONE : 0, ci = 0, nCombos = 8 * mainModes.length * 16, tick = 0;
+  var consGen = null, consRes = null, consProg = { v: 0 };
+  var cur = new Int32Array(n), curM = new Float64Array(6), curP = [0, 0, 0], cand = new Int32Array(n);
+  var rand = mulberry32(inp.seed || 12345);
+  var evalsDone = 0, evalsMax = 0, stall = 0, stallLimit = 0;
+
+  function startSearch() {
+    evalsMax = searchBudget(inp.effort, n);
+    if (evalsMax <= 0 || !hasBest) { endSearch(); return; }
+    phase = 1; cur.set(bestOrder); curM.set(bestM); curP = bestP.slice(); stall = 0;
+    stallLimit = 120 + 4 * n;
+  }
+
+  function endSearch() {
+    if (cards && hasBest) startCons(); else phase = PH_DONE;
+  }
+
+  // Консолидиране на картите: усилието (рундове, най-голям пакет, режими, бюджет работа) расте с интензивността.
+  // Бюджетът е в „единици работа“, не във време: така резултатът не зависи от скоростта на компютъра.
+  function startCons() {
+    var b = getBest(), ei = Math.min(3, Math.max(0, inp.effort | 0)), sm = [], q, tn = inp.tune || {};   // inp.tune - само за тестове
+    if (mainModes.length > 1 && ei < 2) { for (q = 0; q < mainModes.length; q++) if (mainModes[q] >= 2) sm.push(mainModes[q]); }
+    if (!sm.length) sm = mainModes;
+    var scr = sm.length === 1 ? sm : (sm.indexOf(4) >= 0 ? [4] : [sm[0]]);   // груба оценка на кандидатите с един режим
+    if (tn.subScreen) sm = scr;
+    var kk = cReps.length, area = new Float64Array(kk), tier = new Int32Array(kk);
+    for (q = 0; q < kk; q++) { area[q] = cReps[q].w * cReps[q].h; tier[q] = TIER[cIdx[q]]; }
+    consGen = consolidateGen({ K: kk, reps: cReps, T0: Int32Array.from(cCnt), area: area, tier: tier, base: b.sheets,
+      UL: P.UL, UW: P.UW, kerf: P.kerf, minOff: P.minOff, objective: obj, subModes: sm, screenModes: scr, subEffort: 0, tailEffort: 0, refine: 3,
+      keepRatio: inp.cardsKeep || 0, polish: tn.polish !== undefined ? tn.polish : Math.min(ei, 2), maxWork: (tn.work || 1) * [6e5, 1.5e6, 3e6, 6e6][ei],
+      rounds: tn.rounds || [2, 3, 4, 5][ei], mmax: tn.mmax || [4, 6, 6, 8][ei], nTiers: P.nTiers, seed: inp.seed || 12345, prog: consProg });
+    phase = PH_CONS;
+  }
+
+  function finishCons(list) {
+    var m = metricsOfSheets(list, P.minOff), seen = new Set(), q;
+    for (q = 0; q < list.length; q++) seen.add(list[q].sig);
+    m.cards = seen.size;
+    return { sheets: list, metrics: m };
+  }
+
+  function swapRand(arr) {
+    var a = (rand() * n) | 0, b = (rand() * n) | 0;
+    if (a === b) b = (b + 1) % n;
+    var tmp = arr[a]; arr[a] = arr[b]; arr[b] = tmp;
+  }
+
+  function perturb() {
+    cur.set(bestOrder); curP = bestP.slice();
+    var kk = 2 + ((rand() * Math.max(2, n / 6)) | 0);
+    for (var z = 0; z < kk; z++) swapRand(cur);
+    evalsDone++;
+    if (dec.decode(cur, curP[0], curP[1], curP[2], Infinity, false)) curM.set(M);
+    else { cur.set(bestOrder); curM.set(bestM); curP = bestP.slice(); }
+    stall = 0;
+  }
+
+  function lsIter() {
+    var r = rand(), ms = curP[0], ss = curP[1], fs = curP[2], a, b, v, k;
+    cand.set(cur);
+    if (r < 0.90) {
+      a = (rand() * n) | 0; b = (rand() * n) | 0;
+      if (a === b) b = (b + 1) % n;
+      if (r < 0.42) { v = cand[a]; cand[a] = cand[b]; cand[b] = v; }
+      else if (r < 0.78) {
+        v = cand[a];
+        if (a < b) { for (k = a; k < b; k++) cand[k] = cand[k + 1]; }
+        else { for (k = a; k > b; k--) cand[k] = cand[k - 1]; }
+        cand[b] = v;
+      } else {
+        if (a > b) { v = a; a = b; b = v; }
+        if (b - a > 12) b = a + 12;
+        while (a < b) { v = cand[a]; cand[a] = cand[b]; cand[b] = v; a++; b--; }
+      }
+    } else {
+      var w = (rand() * 3) | 0;
+      if (w === 0) ms = mainModes[(rand() * mainModes.length) | 0];
+      else if (w === 1) ss = (rand() * 4) | 0;
+      else fs = (rand() * 4) | 0;
+    }
+    evalsDone++;
+    if (!dec.decode(cand, ms, ss, fs, curM[0], false)) { stall++; return; }
+    if (metricsBetter(curM, M, obj)) { stall++; return; }
+    cur.set(cand); curM.set(M); curP = [ms, ss, fs];
+    if (metricsBetter(M, bestM, obj)) { bestM.set(M); bestOrder.set(cand); bestP = [ms, ss, fs]; bestVersion++; stall = 0; }
+    else stall++;
+  }
+
+  // Работи най-много ms милисекунди; връща състоянието
+  function step(ms) {
+    var t0 = nowMs(), v0 = bestVersion;
+    while (phase !== PH_DONE) {
+      if (phase === 0) {
+        if (ci >= nCombos) { startSearch(); continue; }
+        var fi = ci & 3, ssi = (ci >> 2) & 3, rest = ci >> 4;
+        var mi = rest % mainModes.length, si = (rest / mainModes.length) | 0;
+        ci++;
+        var order = getOrder(si), mm = mainModes[mi];
+        if (dec.decode(order, mm, ssi, fi, hasBest ? bestM[0] : capInit, false)) {
+          if (!hasBest || metricsBetter(M, bestM, obj)) {
+            bestM.set(M); bestOrder.set(order); bestP = [mm, ssi, fi]; hasBest = true; bestVersion++;
+          }
+        }
+      } else if (phase === 1) {
+        if (evalsDone >= evalsMax) { endSearch(); continue; }
+        if (stall >= stallLimit) perturb(); else lsIter();
+      } else {   // консолидиране на картите: малки порции, за да не се блокира страницата
+        var cr;
+        try { cr = consGen.next(); } catch (e) { cr = { done: true, value: null }; }   // консолидирането е допълнение: при грешка остава основният разкрой
+        if (cr.done) { consRes = cr.value ? finishCons(cr.value) : null; consGen = null; phase = PH_DONE; }
+        if (nowMs() - t0 >= ms) break;
+        continue;
+      }
+      if ((++tick & 7) === 0 && nowMs() - t0 >= ms) break;
+    }
+    return { done: phase === PH_DONE, improved: bestVersion !== v0 };
+  }
+
+  // „Съществена“ промяна спрямо последния върнат резултат: по-малко плочи или поне 2% по-голям остатък
+  var postedSheets = -1, postedLargest = 0, minGain = 0.02 * P.UL * P.UW;
+  function shouldPost() { return hasBest && (bestM[0] !== postedSheets || bestM[1] >= postedLargest + minGain); }
+  function markPosted() { postedSheets = bestM[0]; postedLargest = bestM[1]; }
+
+  var cache = null, cacheV = -1;
+  function getBest() {
+    if (!hasBest) return { sheets: [], metrics: null };
+    if (consRes) return consRes;
+    if (cacheV === bestVersion) return cache;
+    dec.decode(bestOrder, bestP[0], bestP[1], bestP[2], Infinity, true);
+    cache = {
+      sheets: dec.getOut(),
+      metrics: { sheets: M[0], largest: M[1], sumMax: M[2], bboxA: M[3], bboxP: M[4], sumUse: M[5] }
+    };
+    var by = new Map(), order = [];   // всяка плоча получава подпис, а разкроят - брой различни карти
+    cache.sheets.forEach(function (sh) {
+      sh.sig = sheetSig(sh);
+      if (!by.has(sh.sig)) { by.set(sh.sig, []); order.push(sh.sig); }
+      by.get(sh.sig).push(sh);
+    });
+    if (cards) cache.sheets = [].concat.apply([], order.map(function (sg) { return by.get(sg); }));   // еднаквите плочи една до друга
+    cache.metrics.cards = order.length;
+    cacheV = bestVersion;
+    return cache;
+  }
+
+  function progress() {
+    if (phase === PH_DONE) return 1;
+    var kk = cards ? 0.88 : 1;
+    if (phase === 0) return kk * 0.25 * ci / nCombos;
+    if (phase === 1) return kk * (0.25 + 0.75 * Math.min(1, evalsDone / Math.max(1, evalsMax)));
+    return 0.88 + 0.12 * Math.min(1, consProg.v);
+  }
+
+  return { step: step, getBest: getBest, progress: progress, shouldPost: shouldPost, markPosted: markPosted,
+           phase: function () { return phase; },
+           evals: function () { return evalsDone; }, bestVersion: function () { return bestVersion; } };
+}
+
+var api = { createSolver: createSolver, findOversize: findOversize, metricsBetter: metricsBetter, sheetSig: sheetSig };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+root.NestCore = api;
+
+// ---- Web Worker: приема задача, смята на порции и връща най-доброто досега ----
+if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope) {
+  var job = null;
+  var post = function (j, final) {
+    var b = j.solver.getBest();
+    j.solver.markPosted();
+    self.postMessage({ type: 'result', id: j.id, final: final, sheets: b.sheets, metrics: b.metrics, progress: j.solver.progress() });
+  };
+  var loop = function (j) {
+    if (job !== j) return;
+    var r = j.solver.step(30);
+    var t = Date.now();
+    if (r.done) { post(j, true); job = null; return; }
+    // първият резултат се връща веднага след класическата фаза (или след 1.5 с при огромни поръчки);
+    // после само при съществена промяна, за да не се прерисува страницата излишно
+    if ((j.solver.phase() >= 1 || t - j.start > 1500) && t - j.last > 400 && j.solver.shouldPost()) { post(j, false); j.last = t; j.tick = t; }
+    else if (t - j.tick > 300) { j.tick = t; self.postMessage({ type: 'progress', id: j.id, progress: j.solver.progress() }); }   // само напредък, без нов резултат
+    setTimeout(function () { loop(j); }, 0);
+  };
+  self.postMessage({ type: 'ready' });
+  self.onmessage = function (e) {
+    var m = e.data;
+    if (m.type === 'job') { var j = { id: m.id, solver: createSolver(m.input), dirty: false, last: 0, tick: 0, start: Date.now() }; job = j; loop(j); }
+    else if (m.type === 'cancel') job = null;
+  };
+}
+
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+
+<script>
+let partsList = [];
+
+const STORAGE_KEY = 'razkroy_compact_v3_autosave';
+
+function updatePrintProjectHeader() {
+  const proj = (document.getElementById('projectName')?.value || '').trim();
+  const client = (document.getElementById('clientName')?.value || '').trim();
+  const mat = (document.getElementById('materialName')?.value || '').trim();
+  const el = document.getElementById('printProjectHeader');
+  if (!el) return;
+  el.innerHTML =
+    `<span><strong>Проект:</strong> ${escapeHtml(proj || '—')}</span>` +
+    `<span><strong>Клиент:</strong> ${escapeHtml(client || '—')}</span>` +
+    `<span><strong>Материал на плочата:</strong> ${escapeHtml(mat || '—')}</span>`;
+}
+
+// ============================================================================
+// ПРОЕКТИ - всеки проект се пази отделно в браузъра (localStorage); списък, нов проект, отваряне, изтриване.
+//   razkroy_projects_index_v1  -> { v, current, list: [ { id, name, client, material, created, updated, rows, pieces, plate } ] }
+//   razkroy_project_v1_<id>    -> { v, id, created, updated, state: { ...полетата на формата..., partsList } }
+// Старият единичен запис (razkroy_compact_v3_autosave) се пренася еднократно като първи проект и повече не се пипа.
+// ============================================================================
+const PROJECT_INDEX_KEY = 'razkroy_projects_index_v1';
+const PROJECT_BODY_PREFIX = 'razkroy_project_v1_';
+const PROJECT_ID_RE = /^[a-z0-9_-]{3,48}$/i;
+const PROJECT_DEFAULTS = { sheetL: 2800, sheetW: 2070, kerf: 4, trim: 10, minOffcutDim: 100, dimMode: 'net', offcutMode: 'auto', effort: '2', cardsMode: 'min' };
+
+// Хранилище: localStorage; ако браузърът го блокира или е пълно, записите остават в паметта до затваряне на страницата
+const projStore = (function () {
+  let ls = null;
+  const mem = Object.create(null);
+  try { ls = window.localStorage; void ls.length; } catch (e) { ls = null; }
+  return {
+    persistent: function () { return !!ls; },
+    get: function (k) {
+      if (k in mem) return mem[k];
+      try { return ls ? ls.getItem(k) : null; } catch (e) { return null; }
+    },
+    set: function (k, v) {
+      if (ls) {
+        try { ls.setItem(k, v); delete mem[k]; return true; } catch (e) { /* пълно хранилище */ }
+      }
+      mem[k] = v;
+      return false;
+    },
+    remove: function (k) {
+      delete mem[k];
+      try { if (ls) ls.removeItem(k); } catch (e) { /* няма значение */ }
+    },
+    keys: function (prefix) {
+      const out = [];
+      try { if (ls) for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && k.indexOf(prefix) === 0) out.push(k); } } catch (e) { /* няма значение */ }
+      for (const k in mem) if (k.indexOf(prefix) === 0 && out.indexOf(k) < 0) out.push(k);
+      return out;
+    }
+  };
+})();
+
+let projDB = { v: 1, current: null, list: [] };   // списък на проектите (без съдържанието им)
+let currentProjectId = null;     // отвореният проект; докато е null, автозаписът не пише
+let projApplying = false;        // докато се зарежда проект, автозаписът мълчи
+let lastSavedJson = '';          // последното записано състояние на отворения проект
+let storageOk = true;            // последният запис успешен ли е
+const badProjectIds = new Set(); // проекти, чийто запис не може да се прочете
+let projRenderTimer = null, projListHtml = null;
+
+function blankProjectPart() {
+  return { name: 'Детайл 1', L: '', W: '', qty: 1, priority: 1, cut: true, rot: true, eL1: 0, eL2: 0, eW1: 0, eW2: 0 };
+}
+
+// Състоянието на формата. Празно числово поле се пази празно, а 0 е валидна стойност (рязане без загуба).
+function collectProjectState() {
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const num = id => { const v = parseFloat(val(id)); return Number.isFinite(v) ? v : ''; };
+  return {
+    projectName: val('projectName'),
+    clientName: val('clientName'),
+    materialName: val('materialName'),
+    sheetL: num('sheetL'),
+    sheetW: num('sheetW'),
+    presetSheet: val('presetSheet'),
+    kerf: num('kerf'),
+    trim: num('trim'),
+    dimMode: val('dimMode') || PROJECT_DEFAULTS.dimMode,
+    offcutMode: val('offcutMode') || PROJECT_DEFAULTS.offcutMode,
+    minOffcutDim: num('minOffcutDim'),
+    effort: val('effort') || PROJECT_DEFAULTS.effort,
+    cardsMode: val('cardsMode') || PROJECT_DEFAULTS.cardsMode,
+    partsList: partsList
+  };
+}
+
+// Нов проект: настройките на плочата и рязането се запазват, данните за проекта и таблицата са празни
+function blankProjectState() {
+  const st = collectProjectState();
+  st.projectName = ''; st.clientName = ''; st.materialName = '';
+  st.partsList = [blankProjectPart()];
+  return st;
+}
+
+function isBlankProjectState(st) {
+  if (!st) return false;
+  if (String(st.projectName || '').trim() || String(st.clientName || '').trim() || String(st.materialName || '').trim()) return false;
+  return !(Array.isArray(st.partsList) ? st.partsList : []).some(p => p && (parseFloat(p.L) > 0 || parseFloat(p.W) > 0));
+}
+
+function plateLabel(st) {
+  const L = parseFloat(st.sheetL), W = parseFloat(st.sheetW);
+  const sel = document.getElementById('presetSheet');
+  if (sel && st.presetSheet && st.presetSheet !== 'custom') {
+    const o = Array.from(sel.options).find(x => x.value === st.presetSheet);
+    const d = presetDims(st.presetSheet);
+    if (o && d && d.L === L && d.W === W) return o.textContent.trim();
+  }
+  return (L > 0 && W > 0) ? L + ' × ' + W : '';
+}
+
+function projectMeta(id, st, created, updated) {
+  const valid = (Array.isArray(st.partsList) ? st.partsList : []).filter(p => p && parseFloat(p.L) > 0 && parseFloat(p.W) > 0);
+  return {
+    id: id,
+    name: String(st.projectName || '').trim(),
+    client: String(st.clientName || '').trim(),
+    material: String(st.materialName || '').trim(),
+    created: created, updated: updated,
+    rows: valid.length,
+    pieces: valid.reduce((sum, p) => sum + Math.max(1, parseInt(p.qty, 10) || 1), 0),
+    plate: plateLabel(st)
+  };
+}
+
+function newProjectId() {
+  let id;
+  do { id = 'p' + Date.now().toString(36) + (Math.random().toString(36) + '0000').slice(2, 6); }
+  while (projDB.list.some(m => m.id === id) || projStore.get(PROJECT_BODY_PREFIX + id) !== null);
+  return id;
+}
+
+// ---- четене / писане ----
+function readProjectBody(id) {
+  const raw = projStore.get(PROJECT_BODY_PREFIX + id);
+  if (raw === null || raw === undefined) return { status: 'missing' };
+  try {
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== 'object' || !o.state || typeof o.state !== 'object' || Array.isArray(o.state)) return { status: 'corrupt' };
+    return { status: 'ok', created: Number(o.created) || Date.now(), updated: Number(o.updated) || Date.now(), state: o.state };
+  } catch (err) {
+    return { status: 'corrupt' };
+  }
+}
+
+function loadProjectIndex() {
+  const db = { v: 1, current: null, list: [] };
+  try {
+    const raw = projStore.get(PROJECT_INDEX_KEY);
+    if (!raw) return db;
+    const o = JSON.parse(raw);
+    if (!o || !Array.isArray(o.list)) return db;
+    db.current = typeof o.current === 'string' ? o.current : null;
+    o.list.forEach(m => {
+      if (!m || typeof m.id !== 'string' || !PROJECT_ID_RE.test(m.id) || db.list.some(x => x.id === m.id)) return;
+      db.list.push({
+        id: m.id, name: String(m.name || ''), client: String(m.client || ''), material: String(m.material || ''),
+        created: Number(m.created) || 0, updated: Number(m.updated) || 0,
+        rows: Number(m.rows) || 0, pieces: Number(m.pieces) || 0, plate: String(m.plate || '')
+      });
+    });
+  } catch (err) {
+    console.warn('Индексът на проектите е повреден, възстановява се от записите на проектите:', err);
+    db.current = null; db.list = [];
+  }
+  return db;
+}
+
+// Индексът и записите се сверяват при всяко зареждане: запис без ред в индекса се връща в списъка,
+// ред в индекса без запис се маха. Така повреден или недописан индекс не губи проекти.
+function reconcileProjects(db) {
+  const have = new Set(db.list.map(m => m.id));
+  const present = new Set();
+  projStore.keys(PROJECT_BODY_PREFIX).forEach(k => {
+    const id = k.slice(PROJECT_BODY_PREFIX.length);
+    if (!PROJECT_ID_RE.test(id)) return;
+    present.add(id);
+    if (have.has(id)) return;
+    const rec = readProjectBody(id);
+    if (rec.status === 'ok') {
+      db.list.push(projectMeta(id, rec.state, rec.created, rec.updated));
+    } else if (rec.status === 'corrupt') {   // остава в списъка, за да може да се изтрие
+      db.list.push({ id: id, name: '', client: '', material: '', created: 0, updated: 0, rows: 0, pieces: 0, plate: '' });
+      badProjectIds.add(id);
+    }
+  });
+  db.list = db.list.filter(m => present.has(m.id));
+  if (db.current && !present.has(db.current)) db.current = null;
+}
+
+function writeProjectIndex() {
+  projDB.current = currentProjectId;
+  return projStore.set(PROJECT_INDEX_KEY, JSON.stringify({ v: 1, current: projDB.current, list: projDB.list }));
+}
+
+function setSaveBadge(stamp) {
+  const badge = document.getElementById('autosaveBadge');
+  if (badge) {
+    if (!storageOk || !projStore.persistent()) {
+      badge.textContent = '⚠ Не се запазва в браузъра';
+      badge.classList.add('bad');
+      badge.title = projStore.persistent()
+        ? 'Хранилището на браузъра е пълно или недостъпно - изтрий стари проекти или ползвай „Експорт CSV“'
+        : 'Браузърът не позволява запазване - ползвай „Експорт CSV“';
+    } else if (stamp || badge.classList.contains('bad')) {
+      const now = new Date(), p2 = n => String(n).padStart(2, '0');
+      badge.textContent = '💾 Запазено (' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()) + ')';
+      badge.classList.remove('bad');
+      badge.title = 'Всеки проект се запазва автоматично в браузъра';
+    }
+  }
+  updateStorageWarn();
+}
+
+function updateStorageWarn() {
+  const el = document.getElementById('projWarn');
+  if (!el) return;
+  let msg = '';
+  if (!projStore.persistent()) msg = '⚠ Браузърът не позволява запазване (блокирано хранилище или частен прозорец). Проектите остават само докато страницата е отворена - ползвай „💾 Експорт CSV“.';
+  else if (!storageOk) msg = '⚠ Хранилището на браузъра е пълно или недостъпно - последните промени не са запазени трайно. Изтрий стари проекти или ползвай „💾 Експорт CSV“.';
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function finishWrite(ok) {
+  storageOk = !!ok;
+  setSaveBadge(false);
+}
+
+// Автозапис на отворения проект (вика се при всяка промяна). Нова версия се пише само ако нещо наистина се е променило -
+// така отварянето на проект не го измества в списъка като „променен“.
+function saveToBrowserStorage() {
+  if (!currentProjectId || projApplying) return;
+  try {
+    const st = collectProjectState();
+    const js = JSON.stringify(st);
+    if (js === lastSavedJson && storageOk) return;
+    const now = Date.now();
+    const m = projDB.list.find(x => x.id === currentProjectId);
+    const created = (m && m.created) || now;
+    const okBody = projStore.set(PROJECT_BODY_PREFIX + currentProjectId,
+      JSON.stringify({ v: 1, id: currentProjectId, created: created, updated: now, state: st }));
+    const meta = projectMeta(currentProjectId, st, created, now);
+    if (m) Object.assign(m, meta); else projDB.list.push(meta);
+    const okIdx = writeProjectIndex();
+    lastSavedJson = js;
+    storageOk = okBody && okIdx;
+    setSaveBadge(true);
+    scheduleProjectListRender();
+  } catch (err) {
+    storageOk = false;
+    setSaveBadge(false);
+    console.warn('Неуспешно запазване на проекта:', err);
+  }
+}
+
+// ---- зареждане на проект във формата ----
+function applyProjectState(st) {
+  projApplying = true;
+  try {
+    const setVal = (id, v, def) => { const el = document.getElementById(id); if (el) el.value = (v === undefined || v === null) ? def : v; };
+    const setSel = (id, v, def) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const want = v ? String(v) : def;
+      el.value = Array.from(el.options).some(o => o.value === want) ? want : def;
+    };
+    setVal('projectName', st.projectName, '');
+    setVal('clientName', st.clientName, '');
+    setVal('materialName', st.materialName, '');
+    setVal('sheetL', st.sheetL, PROJECT_DEFAULTS.sheetL);
+    setVal('sheetW', st.sheetW, PROJECT_DEFAULTS.sheetW);
+    const presetEl = document.getElementById('presetSheet');
+    if (presetEl && st.presetSheet && Array.from(presetEl.options).some(o => o.value === st.presetSheet)) presetEl.value = st.presetSheet;
+    syncPresetToDims();   // и за проекти от по-стари версии: изборът следва размерите
+    setVal('kerf', st.kerf, PROJECT_DEFAULTS.kerf);
+    setVal('trim', st.trim, PROJECT_DEFAULTS.trim);
+    setSel('dimMode', st.dimMode, PROJECT_DEFAULTS.dimMode);
+    setSel('offcutMode', st.offcutMode, PROJECT_DEFAULTS.offcutMode);
+    setVal('minOffcutDim', st.minOffcutDim, PROJECT_DEFAULTS.minOffcutDim);
+    setSel('effort', st.effort, PROJECT_DEFAULTS.effort);
+    setSel('cardsMode', st.cardsMode, PROJECT_DEFAULTS.cardsMode);
+    partsList = Array.isArray(st.partsList) ? st.partsList.filter(p => p && typeof p === 'object' && !Array.isArray(p)) : [];
+    updatePrintProjectHeader();
+    renderPartsTable();
+  } finally {
+    projApplying = false;
+  }
+  lastSavedJson = JSON.stringify(collectProjectState());   // току-що отвореното не е „промяна“
+  calculateNesting(true);
+}
+
+// Записва нов проект (без да го отваря)
+function createProject(st) {
+  const now = Date.now();
+  const id = newProjectId();
+  const okBody = projStore.set(PROJECT_BODY_PREFIX + id, JSON.stringify({ v: 1, id: id, created: now, updated: now, state: st }));
+  projDB.list.push(projectMeta(id, st, now, now));
+  if (!okBody) storageOk = false;
+  return id;
+}
+
+// Празен неназован проект, който е напуснат, се маха сам (иначе списъкът се замърсява с празни редове)
+function pruneBlankProject(id) {
+  if (projDB.list.length < 2) return;
+  const rec = readProjectBody(id);
+  if (rec.status !== 'ok' || !isBlankProjectState(rec.state)) return;
+  projStore.remove(PROJECT_BODY_PREFIX + id);
+  projDB.list = projDB.list.filter(m => m.id !== id);
+}
+
+// Прави проекта отворен: формата, таблицата и разкроят се попълват от неговото състояние
+function activateProject(id, st) {
+  const prev = currentProjectId;
+  currentProjectId = id;   // от тук нататък автозаписът пише в новия проект
+  applyProjectState(st);
+  if (prev && prev !== id) pruneBlankProject(prev);
+  finishWrite(writeProjectIndex() && storageOk);
+  renderProjectList();
+}
+
+function openProject(id) {
+  if (id === currentProjectId) return true;
+  const m = projDB.list.find(x => x.id === id);
+  if (!m) return false;
+  const rec = readProjectBody(id);
+  if (rec.status !== 'ok') {
+    if (rec.status === 'missing') {
+      projDB.list = projDB.list.filter(x => x.id !== id);
+      writeProjectIndex();
+      renderProjectList();
+      alert('Този проект липсва в хранилището на браузъра и е махнат от списъка.');
+    } else {
+      badProjectIds.add(id);
+      renderProjectList();
+      alert('Записът на този проект е повреден и не може да се отвори. Можеш да го изтриеш от списъка.');
+    }
+    return false;
+  }
+  saveToBrowserStorage();   // последните промени на отворения проект
+  activateProject(id, rec.state);
+  return true;
+}
+
+function newProject() {
+  saveToBrowserStorage();
+  const st = blankProjectState();
+  activateProject(createProject(st), st);
+  setTimeout(function () { const el = document.getElementById('projectName'); if (el) el.focus(); }, 0);
+}
+
+function pickNextProject() {
+  const order = projDB.list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  for (const m of order) {
+    const rec = readProjectBody(m.id);
+    if (rec.status === 'ok') return { id: m.id, state: rec.state };
+    if (rec.status === 'corrupt') badProjectIds.add(m.id);
+  }
+  return null;
+}
+
+function deleteProject(id) {
+  const m = projDB.list.find(x => x.id === id);
+  if (!m) return;
+  const label = m.name || 'Без име';
+  const what = m.pieces ? ' (' + m.pieces + ' бр. детайли)' : '';
+  if (!confirm('Да изтрия ли проект „' + label + '“' + what + '?\n\nТова не може да се върне.')) return;
+  const wasOpen = (id === currentProjectId);
+  if (wasOpen) currentProjectId = null;   // автозаписът не бива да върне изтрития проект
+  projStore.remove(PROJECT_BODY_PREFIX + id);
+  projDB.list = projDB.list.filter(x => x.id !== id);
+  badProjectIds.delete(id);
+  if (wasOpen) {   // отваря се най-скоро променяният от останалите, а ако няма - нов празен
+    const next = pickNextProject();
+    if (next) activateProject(next.id, next.state);
+    else { const st = blankProjectState(); activateProject(createProject(st), st); }
+  } else {
+    if (storageOk) finishWrite(writeProjectIndex());
+    else saveToBrowserStorage();   // след изтриването има място - нов опит да се запише отвореният проект
+    renderProjectList();
+  }
+}
+
+function deleteAllProjects() {
+  const n = projDB.list.length;
+  if (!n) return;
+  if (!confirm('Да изтрия ли ВСИЧКИ проекти (' + n + ')?\n\nТова не може да се върне.')) return;
+  currentProjectId = null;
+  projStore.keys(PROJECT_BODY_PREFIX).forEach(k => projStore.remove(k));
+  projDB.list = [];
+  badProjectIds.clear();
+  const st = blankProjectState();
+  activateProject(createProject(st), st);
+}
+
+// ---- списъкът в страницата ----
+function fmtProjectTime(ms) {
+  if (!ms) return '';
+  const d = new Date(ms), now = new Date(), p2 = n => String(n).padStart(2, '0');
+  const hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return 'днес ' + hm;
+  if (diff === 1) return 'вчера ' + hm;
+  return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + hm;
+}
+
+function scheduleProjectListRender() {
+  clearTimeout(projRenderTimer);
+  projRenderTimer = setTimeout(renderProjectList, 250);
+}
+
+function renderProjectList() {
+  clearTimeout(projRenderTimer);
+  const box = document.getElementById('projectList');
+  if (!box) return;
+  const cnt = document.getElementById('projCount');
+  if (cnt) cnt.textContent = String(projDB.list.length);
+  const items = projDB.list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const html = items.map(m => {
+    const cur = m.id === currentProjectId, bad = badProjectIds.has(m.id);
+    const title = m.name ? escapeHtml(m.name) : '<span class="proj-noname">Без име</span>';
+    const sub = [m.client, m.material].filter(Boolean).map(escapeHtml).join(' · ');
+    const info = [m.pieces ? m.pieces + ' бр.' : 'без детайли', m.plate ? escapeHtml(m.plate) : '', fmtProjectTime(m.updated)].filter(Boolean).join(' · ');
+    return '<div class="proj-item' + (cur ? ' current' : '') + '" data-id="' + escapeHtml(m.id) + '">' +
+      '<button type="button" class="proj-open" data-act="open" title="' + (cur ? 'Активен проект' : 'Избери - проектът става активен') + '"' + (cur ? ' aria-current="true"' : '') + '>' +
+        '<span class="proj-main"><span class="proj-name">' + title + '</span>' +
+          (cur ? '<span class="proj-tag">активен</span>' : '') + (bad ? '<span class="proj-tag bad">⚠ повреден запис</span>' : '') +
+          (sub ? '<span class="proj-sub">' + sub + '</span>' : '') + '</span>' +
+        '<span class="proj-info">' + (bad ? '' : info) + '</span>' +
+      '</button>' +
+      '<button type="button" class="btn btn-danger proj-del" data-act="del" title="Изтрий проекта" aria-label="Изтрий проекта">✕</button>' +
+      '</div>';
+  }).join('');
+  if (html === projListHtml) return;   // нищо не се е променило - без да се пипа страницата (иначе щракване върху ред може да се изгуби)
+  projListHtml = html;
+  box.innerHTML = html || '<div class="proj-empty">Няма запазени проекти.</div>';
+}
+
+function onProjectListClick(ev) {
+  const btn = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if (!btn) return;
+  const row = btn.closest('[data-id]');
+  if (!row) return;
+  const id = row.getAttribute('data-id');
+  if (btn.getAttribute('data-act') === 'del') deleteProject(id);        // менюто остава отворено - може да се трият няколко
+  else if (openProject(id)) closeProjectMenu(true);                      // избраният проект става активен, менюто се прибира, фокусът се връща
+}
+
+// ---- едно поле „Проект“: име на активния проект + падащ списък със запазените проекти ----
+let projMenuWired = false;
+let projMenuReturn = null;   // къде се връща фокусът при затваряне (полето или стрелката - откъдето е отворено)
+
+function isProjectMenuOpen() {
+  const menu = document.getElementById('projMenu');
+  return !!menu && !menu.hidden;
+}
+
+// Панелът е по-широк от полето; държи се изцяло в рамките на екрана (и на телефон, и когато полето е в десния край)
+function positionProjectMenu() {
+  const pick = document.getElementById('projPick'), menu = document.getElementById('projMenu');
+  if (!pick || !menu || menu.hidden) return;
+  const vw = document.documentElement.clientWidth;
+  menu.style.width = Math.min(640, vw - 16) + 'px';
+  menu.style.left = '0px';
+  const r = pick.getBoundingClientRect();
+  let shift = 0;
+  if (r.left + menu.offsetWidth > vw - 8) shift = vw - 8 - (r.left + menu.offsetWidth);
+  if (r.left + shift < 8) shift = 8 - r.left;
+  menu.style.left = shift + 'px';
+}
+
+function openProjectMenu() {
+  const menu = document.getElementById('projMenu'), btn = document.getElementById('projMenuBtn');
+  if (!menu || !btn) return;
+  const act = document.activeElement;
+  projMenuReturn = (act && act.id === 'projectName') ? act : btn;
+  renderProjectList();
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  positionProjectMenu();
+}
+
+// returnFocus === true: фокусът се връща там, откъдето е отворено менюто (Esc или след избор на проект)
+function closeProjectMenu(returnFocus) {
+  const menu = document.getElementById('projMenu'), btn = document.getElementById('projMenuBtn');
+  const wasOpen = !!menu && !menu.hidden;
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (returnFocus === true && wasOpen) {
+    const back = (projMenuReturn && projMenuReturn.isConnected) ? projMenuReturn : btn;
+    if (back) back.focus();
+  }
+}
+
+function toggleProjectMenu() {
+  if (isProjectMenuOpen()) closeProjectMenu(); else openProjectMenu();
+}
+
+function newProjectFromMenu() {
+  closeProjectMenu();
+  newProject();
+}
+
+// Редовете от списъка (бутоните „отвори“) - за навигация със стрелките
+function projectRowButtons() {
+  const menu = document.getElementById('projMenu');
+  return menu ? Array.from(menu.querySelectorAll('.proj-open')) : [];
+}
+
+function focusProjectRow(i) {
+  const rows = projectRowButtons();
+  if (!rows.length) return false;
+  rows[Math.max(0, Math.min(rows.length - 1, i))].focus();
+  return true;
+}
+
+// фокус върху активния проект в списъка (а ако го няма - върху първия)
+function focusActiveProjectRow() {
+  const rows = projectRowButtons();
+  const at = rows.findIndex(b => { const it = b.closest('.proj-item'); return !!it && it.classList.contains('current'); });
+  return focusProjectRow(at >= 0 ? at : 0);
+}
+
+function wireProjectMenu() {
+  if (projMenuWired) return;
+  projMenuWired = true;
+  // клик извън контролата я затваря; слуша се във фазата на улавяне - преди списъкът да е прерисуван от някой бутон вътре
+  document.addEventListener('click', function (ev) {
+    if (!isProjectMenuOpen()) return;
+    const pick = document.getElementById('projPick');
+    if (pick && ev.target instanceof Node && pick.contains(ev.target)) return;
+    closeProjectMenu();
+  }, true);
+  document.addEventListener('keydown', function (ev) {
+    const open = isProjectMenuOpen();
+    if (ev.key === 'Escape') {
+      if (open) closeProjectMenu(true);
+      return;
+    }
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    const key = ev.key;
+    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
+    const act = document.activeElement;
+    if (open) {   // фокусът е върху ред от списъка: ▲ ▼ Home End сменят реда
+      const rows = projectRowButtons(), at = rows.indexOf(act);
+      if (at >= 0) {
+        ev.preventDefault();
+        focusProjectRow(key === 'ArrowDown' ? at + 1 : key === 'ArrowUp' ? at - 1 : key === 'Home' ? 0 : rows.length - 1);
+        return;
+      }
+    }
+    // ▼ от полето или от стрелката отваря списъка и влиза в него
+    if (key === 'ArrowDown' && act && (act.id === 'projectName' || act.id === 'projMenuBtn')) {
+      ev.preventDefault();
+      if (!open) openProjectMenu();
+      focusActiveProjectRow();
+    }
+  });
+  window.addEventListener('resize', positionProjectMenu);
+}
+
+// ---- старт ----
+function readLegacyState() {
+  try {
+    const raw = projStore.get(STORAGE_KEY);
+    if (!raw) return null;
+    const st = JSON.parse(raw);
+    if (!st || typeof st !== 'object' || !Array.isArray(st.partsList) || st.partsList.length === 0) return null;
+    return st;
+  } catch (err) {
+    return null;
+  }
+}
+
+function initProjects() {
+  projDB = loadProjectIndex();
+  reconcileProjects(projDB);
+  if (!projDB.list.length) {
+    const legacy = readLegacyState();   // единичният запис от версиите до v17
+    if (legacy) activateProject(createProject(legacy), legacy);
+    else loadSampleCabinet();
+  } else {
+    // последно отвореният проект, а ако не може - най-скоро променяният читав
+    const order = projDB.list.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    const at = order.findIndex(m => m.id === projDB.current);
+    if (at > 0) order.unshift(order.splice(at, 1)[0]);
+    let opened = false;
+    for (const m of order) {
+      const rec = readProjectBody(m.id);
+      if (rec.status === 'ok') { activateProject(m.id, rec.state); opened = true; break; }
+      if (rec.status === 'corrupt') badProjectIds.add(m.id);
+    }
+    if (!opened) { const st = blankProjectState(); activateProject(createProject(st), st); }
+  }
+  setSaveBadge(false);
+  renderProjectList();
+  wireProjectMenu();
+}
+
+function onProjectMetaChange() {
+  updatePrintProjectHeader();
+  saveToBrowserStorage();
+  if (lastNestedSheets && lastNestedSheets.sheets) {
+    const cfg = readSettings();
+    const prep = prepareItems(cfg);
+    renderStats(prep, lastNestedSheets.sheets, cfg);
+  }
+}
+
+let lastNestedSheets = { sheets: [], sheetL: 2800, sheetW: 2070, trim: 10, kerf: 4 };
+
+function getCutDimensions(part) {
+  const mode = document.getElementById('dimMode').value;
+  const pL = parseFloat(part.L) || 0;
+  const pW = parseFloat(part.W) || 0;
+  const eL1 = parseFloat(part.eL1) || 0;
+  const eL2 = parseFloat(part.eL2) || 0;
+  const eW1 = parseFloat(part.eW1) || 0;
+  const eW2 = parseFloat(part.eW2) || 0;
+
+  let cutL = pL;
+  let cutW = pW;
+  let grossL = pL;
+  let grossW = pW;
+
+  if (mode === 'gross') {
+    cutL = Math.max(0, +(pL - eL1 - eL2).toFixed(1));
+    cutW = Math.max(0, +(pW - eW1 - eW2).toFixed(1));
+  } else {
+    grossL = +(pL + eL1 + eL2).toFixed(1);
+    grossW = +(pW + eW1 + eW2).toFixed(1);
+  }
+  return { cutL, cutW, grossL, grossW };
+}
+
+function formatComputedCellHTML(part) {
+  const dims = getCutDimensions(part);
+  if (!part.L || !part.W || part.L <= 0 || part.W <= 0) {
+    return '<span style="color:#94a3b8;">въведи L и W</span>';
+  }
+  return `Ряз: <strong>${dims.cutL}×${dims.cutW}</strong><br><small>Габ: ${dims.grossL}×${dims.grossW}</small>`;
+}
+
+function getEdgeSelectStyle(val) {
+  const v = parseFloat(val) || 0;
+  if (v === 0.5) return 'edge-05';
+  if (v === 1) return 'edge-10';
+  if (v === 2) return 'edge-20';
+  return '';
+}
+
+function createEdgeOptionsHTML(selectedVal) {
+  const v = parseFloat(selectedVal) || 0;
+  return `
+    <option value="0" ${v === 0 ? 'selected' : ''}>Няма</option>
+    <option value="0.5" ${v === 0.5 ? 'selected' : ''}>0.5 мм</option>
+    <option value="1" ${v === 1 ? 'selected' : ''}>1.0 мм</option>
+    <option value="2" ${v === 2 ? 'selected' : ''}>2.0 мм</option>
+  `;
+}
+
+function renderPartsTable() {
+  const tbody = document.getElementById('partsTbody');
+  tbody.innerHTML = '';
+
+  if (partsList.length === 0) {
+    partsList.push({ name: 'Детайл 1', L: '', W: '', qty: 1, priority: 1, cut: true, rot: true, eL1: 0, eL2: 0, eW1: 0, eW2: 0 });
+  }
+
+  partsList.forEach((p, idx) => {
+    const tr = buildRowElement(p, idx);
+    tbody.appendChild(tr);
+  });
+}
+
+function buildRowElement(p, idx) {
+  const tr = document.createElement('tr');
+  tr.dataset.row = idx;
+  const cutVal = p.cut !== false; // default true
+
+  tr.innerHTML = `
+    <td class="row-num" style="font-weight:700; color:#475569;">${idx + 1}</td>
+    <td>
+      <input type="text" class="tbl-input left" data-col="0" value="${escapeHtml(p.name)}" placeholder="Име на детайл..."
+        oninput="onCellEdit(${idx}, 'name', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 0)">
+    </td>
+    <td>
+      <input type="number" class="tbl-input" data-col="1" value="${p.L !== '' ? p.L : ''}" min="1" step="0.5" placeholder="L (мм)"
+        oninput="onCellEdit(${idx}, 'L', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 1)">
+    </td>
+    <td>
+      <input type="number" class="tbl-input" data-col="2" value="${p.W !== '' ? p.W : ''}" min="1" step="0.5" placeholder="W (мм)"
+        oninput="onCellEdit(${idx}, 'W', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 2)">
+    </td>
+    <td class="computed-cell" id="comp-${idx}">
+      ${formatComputedCellHTML(p)}
+    </td>
+    <td>
+      <input type="number" class="tbl-input" data-col="3" value="${p.qty}" min="1" step="1"
+        oninput="onCellEdit(${idx}, 'qty', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 3)">
+    </td>
+    <td>
+      <input type="number" class="tbl-input" data-col="4" value="${p.priority !== undefined ? p.priority : 1}" min="0" step="1" title="Ред на кроене: детайлите с 1 се кроят първи, тези с 2 - след всички с 1, и т.н. Празно = 1."
+        oninput="onCellEdit(${idx}, 'priority', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 4)">
+    </td>
+    <td>
+      <input type="checkbox" data-col="5" ${cutVal ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;" title="Дали детайлът участва в кроенето"
+        onchange="onCellEdit(${idx}, 'cut', this.checked, this)">
+    </td>
+    <td>
+      <input type="checkbox" data-col="6" ${p.rot ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;" title="Отметка = разрешено въртене на 90° (без фладер)"
+        onchange="onCellEdit(${idx}, 'rot', this.checked, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 6)">
+    </td>
+    <td>
+      <select class="tbl-select ${getEdgeSelectStyle(p.eL1)}" data-col="7"
+        onchange="onCellEdit(${idx}, 'eL1', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 7)">
+        ${createEdgeOptionsHTML(p.eL1)}
+      </select>
+    </td>
+    <td>
+      <select class="tbl-select ${getEdgeSelectStyle(p.eL2)}" data-col="8"
+        onchange="onCellEdit(${idx}, 'eL2', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 8)">
+        ${createEdgeOptionsHTML(p.eL2)}
+      </select>
+    </td>
+    <td>
+      <select class="tbl-select ${getEdgeSelectStyle(p.eW1)}" data-col="9"
+        onchange="onCellEdit(${idx}, 'eW1', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 9)">
+        ${createEdgeOptionsHTML(p.eW1)}
+      </select>
+    </td>
+    <td>
+      <select class="tbl-select ${getEdgeSelectStyle(p.eW2)}" data-col="10"
+        onchange="onCellEdit(${idx}, 'eW2', this.value, this)"
+        onkeydown="onCellKeyDown(event, ${idx}, 10)">
+        ${createEdgeOptionsHTML(p.eW2)}
+      </select>
+    </td>
+    <td class="no-print">
+      <button type="button" class="btn btn-danger" title="Изтрий реда" onclick="removePart(${idx})">✕</button>
+    </td>
+  `;
+  return tr;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Приоритет на детайл: цяло число >= 0; празно или невалидно = 1. По-малкото число се крои по-рано.
+function normPriority(v) {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 1;
+}
+
+function onCellEdit(rowIdx, field, rawVal, el) {
+  const part = partsList[rowIdx];
+  if (!part) return;
+
+  if (field === 'name') {
+    part.name = rawVal;
+  } else if (field === 'L' || field === 'W') {
+    part[field] = rawVal === '' ? '' : (parseFloat(rawVal) || 0);
+  } else if (field === 'qty') {
+    part.qty = Math.max(1, parseInt(rawVal, 10) || 1);
+  } else if (field === 'priority') {
+    part.priority = normPriority(rawVal);
+  } else if (field === 'cut') {
+    part.cut = !!rawVal;
+  } else if (field === 'rot') {
+    part.rot = typeof rawVal === 'boolean' ? rawVal : (parseInt(rawVal, 10) === 1 || rawVal === 'true');
+  } else if (field === 'eL1' || field === 'eL2' || field === 'eW1' || field === 'eW2') {
+    part[field] = parseFloat(rawVal) || 0;
+    el.className = 'tbl-select ' + getEdgeSelectStyle(part[field]);
+  }
+
+  const compCell = document.getElementById('comp-' + rowIdx);
+  if (compCell) {
+    compCell.innerHTML = formatComputedCellHTML(part);
+  }
+
+  calculateNesting();
+}
+
+function updateAllComputedCells() {
+  partsList.forEach((p, idx) => {
+    const compCell = document.getElementById('comp-' + idx);
+    if (compCell) {
+      compCell.innerHTML = formatComputedCellHTML(p);
+    }
+  });
+}
+
+function onCellKeyDown(event, rowIdx, colIdx) {
+  if (event.key === 'ArrowDown' || event.key === 'Enter') {
+    event.preventDefault();
+    if (rowIdx + 1 < partsList.length) {
+      focusTableCell(rowIdx + 1, colIdx);
+    } else {
+      addNewRowAndFocus(colIdx);
+    }
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (rowIdx - 1 >= 0) {
+      focusTableCell(rowIdx - 1, colIdx);
+    }
+  }
+}
+
+function addNewRowAndFocus(colIdxToFocus) {
+  const newIdx = partsList.length;
+  const newPart = {
+    name: 'Детайл ' + (newIdx + 1),
+    L: '',
+    W: '',
+    qty: 1,
+    priority: 1,
+    cut: true,
+    rot: true,
+    eL1: 0,
+    eL2: 0,
+    eW1: 0,
+    eW2: 0
+  };
+  partsList.push(newPart);
+  saveToBrowserStorage();
+
+  const tbody = document.getElementById('partsTbody');
+  const tr = buildRowElement(newPart, newIdx);
+  tbody.appendChild(tr);
+
+  focusTableCell(newIdx, colIdxToFocus !== undefined ? colIdxToFocus : 0);
+}
+
+function focusTableCell(rowIdx, colIdx) {
+  const tbody = document.getElementById('partsTbody');
+  const row = tbody.querySelector(`tr[data-row="${rowIdx}"]`);
+  if (!row) return;
+  const target = row.querySelector(`[data-col="${colIdx}"]`);
+  if (target) {
+    target.focus();
+    if (target.tagName === 'INPUT' && target.type !== 'checkbox') {
+      target.select();
+    }
+  }
+}
+
+function removePart(index) {
+  partsList.splice(index, 1);
+  renderPartsTable();
+  calculateNesting();
+}
+
+function clearAllParts() {
+  partsList = [
+    { name: 'Детайл 1', L: '', W: '', qty: 1, priority: 1, cut: true, rot: true, eL1: 0, eL2: 0, eW1: 0, eW2: 0 }
+  ];
+  renderPartsTable();
+  saveToBrowserStorage();
+  calculateNesting();
+  focusTableCell(0, 0);
+}
+
+function importUniversalCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const fileLabel = String(file.name || '').replace(/\.[^.]*$/, '').trim();
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const text = e.target.result || '';
+      const lines = text.split(/\r\n|\n|\r/);
+      const isPlanIQ = lines.some(l => l.trim().startsWith('PLQ'));
+      // Първо се чете целият файл; чак ако е успешно, се създава нов проект. Отвореният проект не се пипа.
+      const imp = { parts: [] };
+
+      if (isPlanIQ) {
+        let sheetSet = false;
+
+        lines.forEach(rawLine => {
+          const line = rawLine.trim();
+          if (!line) return;
+          const cols = line.split(';');
+          const recType = cols[0] || '';
+
+          if (recType.startsWith('PLQCASES')) {
+            const cName = (cols[1] || '').trim();
+            if (cName) imp.projectName = cName;
+          } else if (recType.startsWith('PLQMSETT')) {
+            const kVal = parseFloat(cols[20]);
+            if (!isNaN(kVal) && kVal >= 0 && kVal <= 20) imp.kerf = kVal;
+          } else if (recType.startsWith('PLQPNLTC') && !sheetSet) {
+            const matTitle = (cols[1] || '').trim();
+            if (matTitle) imp.materialName = matTitle;
+            const pL = parseFloat(cols[2]);
+            const pW = parseFloat(cols[3]);
+            if (pL > 100 && pW > 100) {
+              imp.sheetL = pL;
+              imp.sheetW = pW;
+              imp.trim = 0;
+              sheetSet = true;
+            }
+          } else if (recType.startsWith('PLQPRTTC')) {
+            const name = (cols[1] || '').trim() || ('Детайл ' + (imp.parts.length + 1));
+            const L = parseFloat(cols[2]);
+            const W = parseFloat(cols[3]);
+            const rotFlag = (cols[4] || '').trim().toUpperCase();
+            const qty = parseInt(cols[5], 10) || 1;
+
+            if (L > 0 && W > 0) {
+              imp.parts.push({
+                name: name,
+                L: L,
+                W: W,
+                qty: qty,
+                rot: rotFlag === 'Y',
+                eL1: 0,
+                eL2: 0,
+                eW1: 0,
+                eW2: 0
+              });
+            }
+          }
+        });
+
+        if (imp.parts.length > 0) {
+          imp.dimMode = 'net';
+          const pname = importAsNewProject(imp, fileLabel);
+          alert('Успешно зареден PLAN-IQ файл (' + imp.parts.length + ' позиции) като нов проект „' + pname + '“!');
+        } else {
+          alert('В PLAN-IQ файла не бяха намерени записи за детайли (PLQPRTTC).');
+        }
+      } else {
+        const mode = document.getElementById('dimMode').value;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          if (line.startsWith('#ПРОЕКТ;')) {
+            const mCols = line.split(';');
+            imp.projectName = (mCols[1] || '').replace(/"/g, '');
+            imp.clientName = (mCols[2] || '').replace(/"/g, '');
+            imp.materialName = (mCols[3] || '').replace(/"/g, '');
+            continue;
+          }
+          if (line.includes('Детайл') && (line.includes('Габарит') || line.includes('Рязане'))) {
+            continue;
+          }
+          const cols = line.split(';');
+          if (cols.length >= 5) {
+            const name = (cols[1] || '').replace(/"/g, '').trim() || ('Детайл ' + (imp.parts.length + 1));
+            const grossL = parseFloat(cols[2]);
+            const grossW = parseFloat(cols[3]);
+            const cutL = parseFloat(cols[4]);
+            const cutW = parseFloat(cols[5]);
+
+            const L = (mode === 'gross' ? grossL : cutL) || grossL || cutL;
+            const W = (mode === 'gross' ? grossW : cutW) || grossW || cutW;
+            const qty = parseInt(cols[6], 10) || 1;
+            const rotStr = (cols[7] || '').trim().toUpperCase();
+            const rot = (rotStr === 'ДА' || rotStr === '1' || rotStr === 'Y' || rotStr === 'TRUE');
+            const eL1 = parseFloat(cols[8]) || 0;
+            const eL2 = parseFloat(cols[9]) || 0;
+            const eW1 = parseFloat(cols[10]) || 0;
+            const eW2 = parseFloat(cols[11]) || 0;
+            const priority = normPriority(cols[12]);   // липсва във файлове от по-стари версии -> 1
+
+            if (L > 0 && W > 0) {
+              imp.parts.push({ name, L, W, qty, priority, rot, eL1, eL2, eW1, eW2 });
+            }
+          }
+        }
+
+        if (imp.parts.length > 0) {
+          const pname = importAsNewProject(imp, fileLabel);
+          alert('Успешно зареден проект „' + pname + '“ (' + imp.parts.length + ' позиции)!');
+        } else {
+          alert('Не бяха открити валидни детайли в избрания CSV файл.');
+        }
+      }
+    } catch (err) {
+      alert('Грешка при четене на файла: ' + err.message);
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// Импортът не презаписва отворения проект: създава нов (настройките на рязането се запазват, освен зададените от файла)
+function importAsNewProject(imp, fileLabel) {
+  saveToBrowserStorage();
+  const st = blankProjectState();
+  if (imp.projectName !== undefined) st.projectName = imp.projectName;
+  if (imp.clientName !== undefined) st.clientName = imp.clientName;
+  if (imp.materialName !== undefined) st.materialName = imp.materialName;
+  if (imp.kerf !== undefined) st.kerf = imp.kerf;
+  if (imp.sheetL !== undefined) { st.sheetL = imp.sheetL; st.sheetW = imp.sheetW; }
+  if (imp.trim !== undefined) st.trim = imp.trim;
+  if (imp.dimMode) st.dimMode = imp.dimMode;
+  if (!String(st.projectName || '').trim()) st.projectName = fileLabel || 'Импортиран проект';
+  st.partsList = imp.parts;
+  activateProject(createProject(st), st);
+  return st.projectName;
+}
+
+// ============================================================================
+// ИЗЧИСЛЕНИЕ НА РАЗКРОЯ
+// Ядрото (вградено най-долу в <script id="nestCoreSrc">) работи във фонова нишка (Web Worker),
+// затова страницата не замръзва. Ако Worker не е достъпен, същото ядро работи на порции в основната нишка.
+// ============================================================================
+const CORE_SRC = document.getElementById('nestCoreSrc').textContent;
+let nestWorker = null, nestWorkerFailed = false;
+let nestJobId = 0, nestTimer = null, nestFallbackTimer = null, nestSeedBump = 0;
+let currentJob = null;   // { id, input, ctx }
+let shownResult = null;  // { sig, metrics } - разкроят, който вече е показан
+
+function hashStr(s) { // cyrb53 - бърз хеш за подпис на входните данни
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+
+// Стандартни плочи: стойността е „материал-LxW“ (напр. mdf-2800x2070), затова МДФ и ПДЧ със същия размер са различни избори
+function presetDims(val) {
+  const m = /(\d+)x(\d+)$/.exec(val || '');
+  return m ? { L: parseInt(m[1], 10), W: parseInt(m[2], 10) } : null;
+}
+
+// Избраното в списъка трябва да отговаря на размерите в полетата. Ако текущият избор още съвпада по размер, остава
+// (така МДФ и ПДЧ не се подменят един с друг); иначе се взима плоча със същия размер (при повече - тази по подразбиране);
+// ако няма такава - „Въвеждане на ръка“.
+function syncPresetToDims() {
+  const sel = document.getElementById('presetSheet');
+  if (!sel) return;
+  const L = parseFloat(document.getElementById('sheetL').value);
+  const W = parseFloat(document.getElementById('sheetW').value);
+  const matches = o => { const d = presetDims(o.value); return !!d && d.L === L && d.W === W; };
+  if (sel.selectedIndex >= 0 && matches(sel.options[sel.selectedIndex])) return;
+  let first = -1, preferred = -1;
+  for (let i = 0; i < sel.options.length; i++) {
+    if (!matches(sel.options[i])) continue;
+    if (first < 0) first = i;
+    if (sel.options[i].defaultSelected) preferred = i;
+  }
+  const idx = preferred >= 0 ? preferred : first;
+  if (idx >= 0) sel.selectedIndex = idx; else sel.value = 'custom';
+}
+
+function onPresetSheetChange() {
+  const d = presetDims(document.getElementById('presetSheet').value);
+  if (!d) { saveToBrowserStorage(); return; }   // „Въвеждане на ръка“: размерите си остават и се пишат в полетата
+  document.getElementById('sheetL').value = d.L;
+  document.getElementById('sheetW').value = d.W;
+  calculateNesting();
+}
+
+function onCustomSheetDimChange() {
+  syncPresetToDims();
+  calculateNesting();
+}
+
+function readSettings() {
+  const sheetL = parseFloat(document.getElementById('sheetL').value) || 2800;
+  const sheetW = parseFloat(document.getElementById('sheetW').value) || 2070;
+  const kerf = parseFloat(document.getElementById('kerf').value) || 0;
+  const trim = parseFloat(document.getElementById('trim').value) || 0;
+  const minOffcutDim = parseFloat(document.getElementById('minOffcutDim').value) || 100;
+  const offcutMode = document.getElementById('offcutMode').value;
+  const effort = parseInt(document.getElementById('effort').value, 10) || 2;
+  const cardsEl = document.getElementById('cardsMode');
+  const cardsMode = (cardsEl && (cardsEl.value === 'off' || cardsEl.value === 'balance')) ? cardsEl.value : 'min';   // карти за разкрой: min | balance | off
+  return { sheetL, sheetW, kerf, trim, minOffcutDim, offcutMode, effort, cardsMode, usableL: sheetL - 2 * trim, usableW: sheetW - 2 * trim };
+}
+
+// Надпуск на канта (мм) на всяка кантирана страна: страна 1000 мм → кант 1100 мм
+const EDGE_ALLOWANCE = 100;
+
+// Разгъва детайлите по брой, смята кантовете и отделя тези, които не се побират в плочата
+function prepareItems(cfg) {
+  const items = [], oversize = [];
+  const st = { e05Net: 0, e05Gross: 0, e10Net: 0, e10Gross: 0, e20Net: 0, e20Gross: 0, area: 0, count: 0 };
+  const allowance = EDGE_ALLOWANCE;
+  partsList.forEach((p, idx) => {
+    if (p.cut === false) return; // пропусни детайлите, на които е махнато тикчето за кроене
+    const d = getCutDimensions(p);
+    if (!d.cutL || !d.cutW || d.cutL <= 0 || d.cutW <= 0) return;
+    const qty = Math.max(1, parseInt(p.qty, 10) || 1);
+    const priority = normPriority(p.priority);
+    const name = p.name || ('Детайл ' + (idx + 1));
+    const rot = !!p.rot;
+    const fits = (d.cutL <= cfg.usableL && d.cutW <= cfg.usableW) || (rot && d.cutW <= cfg.usableL && d.cutL <= cfg.usableW);
+    if (!fits) { oversize.push({ row: idx + 1, name, L: d.cutL, W: d.cutW, qty }); return; }
+    const eL1 = parseFloat(p.eL1) || 0, eL2 = parseFloat(p.eL2) || 0, eW1 = parseFloat(p.eW1) || 0, eW2 = parseFloat(p.eW2) || 0;
+    for (let q = 0; q < qty; q++) items.push({ id: idx + 1, name, w: d.cutL, h: d.cutW, rot, priority, eL1, eL2, eW1, eW2 });
+    st.area += d.cutL * d.cutW * qty;
+    st.count += qty;
+    const addEdge = (v, len) => {
+      if (v === 0.5) { st.e05Net += len * qty; st.e05Gross += (len + allowance) * qty; }
+      else if (v === 1) { st.e10Net += len * qty; st.e10Gross += (len + allowance) * qty; }
+      else if (v === 2) { st.e20Net += len * qty; st.e20Gross += (len + allowance) * qty; }
+    };
+    addEdge(eL1, d.cutL); addEdge(eL2, d.cutL); addEdge(eW1, d.cutW); addEdge(eW2, d.cutW);
+  });
+  return { items, oversize, st };
+}
+
+function renderWarnings(prep, cfg) {
+  const box = document.getElementById('warnArea');
+  if (!prep.oversize.length) { box.innerHTML = ''; return; }
+  const list = prep.oversize.map(o => `ред ${o.row} „${escapeHtml(o.name)}“ ${o.L}×${o.W} (${o.qty} бр.)`).join('; ');
+  box.innerHTML = `<div class="warn-box">⚠ <strong>Не се побират в плочата</strong> (полезна площ ${cfg.usableL}×${cfg.usableW} мм след обрезката) и са изключени от разкроя и от сметките: ${list}</div>`;
+}
+
+function metricsBetterUI(A, B, useCards) {
+  if (A.sheets !== B.sheets) return A.sheets < B.sheets;
+  if (useCards && A.cards !== undefined && B.cards !== undefined && A.cards !== B.cards) return A.cards < B.cards;
+  if (A.largest !== B.largest) return A.largest > B.largest;
+  if (A.sumMax !== B.sumMax) return A.sumMax > B.sumMax;
+  if (A.bboxA !== B.bboxA) return A.bboxA < B.bboxA;
+  if (A.bboxP !== B.bboxP) return A.bboxP < B.bboxP;
+  return A.sumUse > B.sumUse;
+}
+
+function setNestStatus(state, progress, ctx, improved) {
+  const el = document.getElementById('nestStatus');
+  if (!el) return;
+  el.className = 'nest-status no-print ' + state;
+  if (state === 'busy') {
+    const merging = !!(ctx && ctx.cfg && ctx.cfg.cardsMode !== 'off') && (progress || 0) >= 0.88;   // последната фаза: обединяване на еднаквите карти
+    el.textContent = (merging ? '⏳ Обединяване на еднаквите карти… ' : '⏳ Оптимизиране… ') + Math.round((progress || 0) * 100) + '%';
+  } else if (state === 'done') {
+    const sec = ((performance.now() - ctx.start) / 1000).toFixed(1);
+    if (ctx.isRetry) el.textContent = improved || ctx.improved ? '✔ Намерено по-добро решение (' + sec + ' с)' : '✔ Няма по-добро решение при тази опитка (' + sec + ' с) — натисни пак за нова опитка';
+    else el.textContent = '✔ Готово за ' + sec + ' с';
+  } else if (state === 'error') {
+    el.textContent = '⚠ Грешка при изчислението (подробности в конзолата на браузъра)';
+  } else el.textContent = '';
+}
+
+// Планира преизчисляване; при въвеждане се изчаква кратка пауза, за да не се смята на всяка цифра
+function calculateNesting(immediate) {
+  updatePrintProjectHeader();
+  saveToBrowserStorage();
+  nestSeedBump = 0;
+  clearTimeout(nestTimer);
+  if (immediate === true) runNesting(false);
+  else nestTimer = setTimeout(() => runNesting(false), 180);
+}
+
+// Бутон „Оптимизирай компактно“: нова опитка с ново семе; показва се само ако е по-добра от текущата
+function reoptimize() {
+  clearTimeout(nestTimer);
+  nestSeedBump++;
+  runNesting(true);
+}
+
+
+function runNesting(isRetry) {
+  const cfg = readSettings();
+  const prep = prepareItems(cfg);
+  renderWarnings(prep, cfg);
+
+  if (!prep.items.length) {
+    shownResult = null;
+    applyResult({ sig: 'empty', cfg, prep, start: performance.now(), isRetry, improved: false }, { sheets: [], metrics: { sheets: 0, largest: 0, sumMax: 0, bboxA: 0, bboxP: 0, sumUse: 0 }, final: true, progress: 1 });
+    return;
+  }
+
+  const priorities = [...new Set(prep.items.map(it => it.priority))];
+  const hasDifferentPriorities = priorities.length > 1;
+
+  const sigStr = JSON.stringify([cfg.sheetL, cfg.sheetW, cfg.kerf, cfg.trim, cfg.minOffcutDim, cfg.offcutMode,
+    prep.items.map(it => [it.name, it.w, it.h, it.rot, it.priority])]);
+  const sig = String(hashStr(sigStr));
+  // подпис на показвания резултат: освен размерите включва кантовете и режима на картите
+  // (иначе промяна само на кант не би опреснила нито чертежа, нито сметките за кант)
+  const viewSig = String(hashStr(JSON.stringify([sigStr, cfg.cardsMode, prep.items.map(it => [it.eL1, it.eL2, it.eW1, it.eW2])])));
+  const mainModes = cfg.offcutMode === 'horiz' ? [0] : (cfg.offcutMode === 'vert' ? [1] : [0, 1, 2, 3, 4, 5]);
+  const input = {
+    items: prep.items, usableL: cfg.usableL, usableW: cfg.usableW, kerf: cfg.kerf, minOff: cfg.minOffcutDim,
+    objective: 'v3', effort: isRetry ? Math.max(2, cfg.effort) : cfg.effort, mainModes,
+    hasDifferentPriorities: hasDifferentPriorities,
+    cards: cfg.cardsMode !== 'off', cardsKeep: cfg.cardsMode === 'balance' ? 0.8 : 0,
+    seed: (Number(sig.slice(-9)) ^ Math.imul(nestSeedBump, 2654435761)) >>> 0
+  };
+  const ctx = { sig: viewSig, cfg, prep, start: performance.now(), isRetry, improved: false };
+  const id = ++nestJobId;
+  currentJob = { id, input, ctx };
+  clearTimeout(nestFallbackTimer);
+
+  setNestStatus('busy', 0, ctx);
+  if (ensureWorker()) {
+    nestWorker.postMessage({ type: 'job', id, input });
+  } else {
+    runFallback(currentJob);
+  }
+}
+
+let nestWorkerAlive = false, nestWatchdog = null;
+
+function failWorkerToFallback(reason) {
+  console.warn('Фоновата нишка не е достъпна, изчислението продължава в основната нишка.', reason || '');
+  clearTimeout(nestWatchdog);
+  if (nestWorker) { try { nestWorker.terminate(); } catch (e) { /* няма значение */ } }
+  nestWorker = null; nestWorkerFailed = true; nestWorkerAlive = false;
+  if (currentJob) runFallback(currentJob);
+}
+
+function ensureWorker() {
+  if (nestWorker) return true;
+  if (nestWorkerFailed || typeof Worker === 'undefined') return false;
+  try {
+    const blob = new Blob([CORE_SRC], { type: 'text/javascript' });
+    nestWorker = new Worker(URL.createObjectURL(blob));
+    nestWorker.onmessage = (e) => {
+      nestWorkerAlive = true; clearTimeout(nestWatchdog);
+      const m = e.data;
+      if (m && m.type === 'progress' && currentJob && m.id === currentJob.id) { setNestStatus('busy', m.progress, currentJob.ctx); return; }   // само напредък
+      if (!m || m.type !== 'result' || !currentJob || m.id !== currentJob.id) return;
+      applyResult(currentJob.ctx, m);
+    };
+    nestWorker.onerror = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (nestWorkerAlive) { console.error('Грешка във фоновата нишка:', e && e.message); setNestStatus('error'); return; }
+      failWorkerToFallback(e && e.message);
+    };
+    return true;
+  } catch (err) {
+    nestWorkerFailed = true; nestWorker = null;
+    return false;
+  }
+}
+
+// Резервен вариант без Worker: същото ядро, на порции от по ~25 мс
+function runFallback(job) {
+  if (!window.NestCore) { try { (new Function(CORE_SRC))(); } catch (e) { alert('Грешка при зареждане на ядрото: ' + e.message); return; } }
+  const solver = window.NestCore.createSolver(job.input);
+  let last = 0, lastTick = 0;
+  const tick = () => {
+    if (!currentJob || currentJob.id !== job.id) return;
+    try {
+      const r = solver.step(25);
+      const now = performance.now();
+      if (r.done || (solver.phase() >= 1 && now - last > 500 && solver.shouldPost())) {
+        const b = solver.getBest();
+        last = now; solver.markPosted();
+        applyResult(job.ctx, { sheets: b.sheets, metrics: b.metrics, final: r.done, progress: solver.progress() });
+      } else if (now - lastTick > 300) { lastTick = now; setNestStatus('busy', solver.progress(), job.ctx); }   // само напредък
+      if (!r.done) nestFallbackTimer = setTimeout(tick, 0);
+    } catch (err) {
+      console.error('Грешка при изчислението:', err);
+      setNestStatus('error');
+    }
+  };
+  tick();
+}
+
+function applyResult(ctx, m) {
+  const cfg = ctx.cfg;
+  const better = !shownResult || shownResult.sig !== ctx.sig || !shownResult.metrics || !m.metrics ||
+                 metricsBetterUI(m.metrics, shownResult.metrics, cfg.cardsMode !== 'off');
+  if (m.sheets && better) {
+    if (shownResult && shownResult.sig === ctx.sig) ctx.improved = true;
+    shownResult = { sig: ctx.sig, metrics: m.metrics };
+    lastNestedSheets = { sheets: m.sheets, sheetL: cfg.sheetL, sheetW: cfg.sheetW, trim: cfg.trim, kerf: cfg.kerf, minOffcutDim: cfg.minOffcutDim, grouped: cfg.cardsMode !== 'off' };
+    renderStats(ctx.prep, m.sheets, cfg);
+    renderSheetsCanvas(m.sheets, cfg.sheetL, cfg.sheetW, cfg.trim, cfg.minOffcutDim, cfg.cardsMode !== 'off');
+  }
+  setNestStatus(m.final ? 'done' : 'busy', m.progress, ctx, better);
+}
+
+// Плочите с еднакво съдържание (еднакъв подпис от ядрото) са ЕДНА карта: програмира се веднъж и се реже пакетно.
+// grouped=false: всяка плоча е отделна карта (както във v26). Номерата на плочите са по реда на разкроя.
+function groupCards(sheets, grouped) {
+  const cards = [], bySig = new Map();
+  sheets.forEach((sh, i) => {
+    const key = (grouped && typeof sh.sig === 'string') ? sh.sig : null;
+    let c = key === null ? undefined : bySig.get(key);
+    if (!c) { c = { sh, plates: [] }; cards.push(c); if (key !== null) bySig.set(key, c); }
+    c.plates.push(i + 1);
+  });
+  return cards;
+}
+
+// [1,2,3,5] -> „1–3, 5“
+function platesRange(plates, dash) {
+  const out = [];
+  let i = 0;
+  while (i < plates.length) {
+    let j = i;
+    while (j + 1 < plates.length && plates[j + 1] === plates[j] + 1) j++;
+    out.push(j > i + 1 ? plates[i] + dash + plates[j] : (j === i + 1 ? plates[i] + ', ' + plates[j] : String(plates[i])));
+    i = j + 1;
+  }
+  return out.join(', ');
+}
+
+function renderStats(prep, sheets, cfg) {
+  const st = prep.st;
+  const grouped = cfg.cardsMode !== 'off';
+  const cardList = groupCards(sheets, grouped);
+  const cardsCount = groupCards(sheets, true).length;   // различните карти (и когато не се показват групирани)
+  let largest = null;
+  cardList.forEach((cd, cIdx) => {
+    cd.sh.freeRects.forEach(r => {
+      if (Math.min(r.w, r.h) >= cfg.minOffcutDim && (!largest || r.w * r.h > largest.w * largest.h)) {
+        largest = { w: r.w, h: r.h, where: grouped ? ('карта ' + (cIdx + 1) + (cd.plates.length > 1 ? ', ' + cd.plates.length + ' плочи' : '')) : ('плоча ' + cd.plates[0]) };
+      }
+    });
+  });
+  const totalSheetArea = sheets.length * (cfg.sheetL * cfg.sheetW);
+  const usedPercent = totalSheetArea > 0 ? ((st.area / totalSheetArea) * 100).toFixed(1) : 0;
+  const wastePercent = totalSheetArea > 0 ? (100 - usedPercent).toFixed(1) : 0;
+  const offcutStatHTML = largest
+    ? `${largest.w} × ${largest.h} мм (${((largest.w * largest.h) / 1e6).toFixed(2)} м², ${largest.where})`
+    : 'Няма над ' + cfg.minOffcutDim + ' мм';
+  const projVal = (document.getElementById('projectName')?.value || '').trim();
+  const clientVal = (document.getElementById('clientName')?.value || '').trim();
+  const matVal = (document.getElementById('materialName')?.value || '').trim();
+  const metaItemsHTML = (projVal || clientVal || matVal) ? `
+    <div class="stat-item">Проект / Клиент<strong>${escapeHtml(projVal || '—')}${clientVal ? ' (' + escapeHtml(clientVal) + ')' : ''}</strong></div>
+    <div class="stat-item">Материал плоча<strong>${escapeHtml(matVal || '—')}</strong></div>
+  ` : '';
+  const edgeTip = `Чисто = сума от дължините на кантираните страни. С надпуск = чисто + ${EDGE_ALLOWANCE} мм на всяка кантирана страна (страна 1000 мм → ${1000 + EDGE_ALLOWANCE} мм кант).`;
+  document.getElementById('statsArea').innerHTML = metaItemsHTML + `
+    <div class="stat-item">Общо детайли<strong>${st.count} бр.</strong></div>
+    <div class="stat-item">Необходими плочи<strong>${sheets.length} бр. (${cfg.sheetL}×${cfg.sheetW})</strong></div>
+    <div class="stat-item${grouped ? ' highlight-cards' : ''}">Различни карти (пакетно рязане)<strong>${cardsCount} бр.${cardsCount < sheets.length ? ' (от ' + sheets.length + ' плочи)' : ''}</strong></div>
+    <div class="stat-item highlight-offcut">Най-голям чист остатък<strong>${offcutStatHTML}</strong></div>
+    <div class="stat-item">Площ детайли / Остатък<strong>${(st.area / 1e6).toFixed(2)} м² (${wastePercent}% ост.)</strong></div>
+    <div class="stat-item" title="${edgeTip}">Кант 0.5 мм (Чисто / С надпуск)<strong>${(st.e05Net / 1000).toFixed(2)} м / ${(st.e05Gross / 1000).toFixed(2)} м</strong></div>
+    <div class="stat-item" title="${edgeTip}">Кант 1.0 мм (Чисто / С надпуск)<strong>${(st.e10Net / 1000).toFixed(2)} м / ${(st.e10Gross / 1000).toFixed(2)} м</strong></div>
+    <div class="stat-item" title="${edgeTip}">Кант 2.0 мм (Чисто / С надпуск)<strong>${(st.e20Net / 1000).toFixed(2)} м / ${(st.e20Gross / 1000).toFixed(2)} м</strong></div>
+  `;
+}
+
+// Цвят и дебелина на линията на канта в разкроя (съвпадат с легендата и с цветовете в таблицата)
+const EDGE_DRAW = { 0.5: ['#0284c7', 2.5], 1: ['#15803d', 3], 2: ['#dc2626', 3.5] };
+
+let sheetRenderCache = [];   // за всяка плоча: подпис на съдържанието + готов DOM елемент (прерисуват се само променените плочи)
+
+function renderSheetsCanvas(sheets, sheetL, sheetW, trim, minOffcutDim, grouped) {
+  const container = document.getElementById('sheetsOutput');
+  const cardList = groupCards(sheets, !!grouped);   // еднаквите плочи са една карта „× N плочи“ (при grouped=false - всяка плоча отделно)
+  // пиксела на мм: по-ясно от v2 (0.36); при много карти се намалява, за да не се изчерпи паметта
+  const scale = cardList.length <= 20 ? 0.5 : (cardList.length <= 50 ? 0.36 : 0.25);
+  const k = scale / 0.36;   // мащаб на текста и линиите спрямо v2
+  const frag = document.createDocumentFragment();
+  const newCache = [];
+
+  // Приоритети: когато в разкроя има повече от едно число, детайлите се оцветяват по приоритет и се надписват с „П“
+  const prios = [...new Set(sheets.flatMap(sh => sh.placedParts.map(p => p.priority)))].sort((a, b) => a - b);
+  const multiPrio = prios.length > 1;
+  const PRIO_FILLS = ['#fde68a', '#e9d5ff', '#fbcfe8', '#fed7aa', '#cffafe'];
+  const prioFill = pr => multiPrio ? PRIO_FILLS[prios.indexOf(pr) % PRIO_FILLS.length] : PRIO_FILLS[0];
+  const legendEl = document.getElementById('prioLegend');
+  if (legendEl) {
+    legendEl.innerHTML = multiPrio
+      ? '<strong>Приоритет:</strong> ' + prios.map(pr => `<span><i class="box-prio" style="background:${prioFill(pr)}"></i> ${pr}</span>`).join(' ')
+      : '';
+  }
+
+  cardList.forEach((cd, idx) => {
+    const sh = cd.sh, K = cd.plates.length;
+    const sig = JSON.stringify([idx, scale, sheetL, sheetW, trim, minOffcutDim, prios, !!grouped, cd.plates, sh.placedParts, sh.freeRects]);
+    const cached = sheetRenderCache[idx];
+    if (cached && cached.sig === sig) { frag.appendChild(cached.wrap); newCache.push(cached); return; }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'sheet-container' + (grouped && K > 1 ? ' multi' : '');
+
+    const sheetArea = sheetL * sheetW;
+    const partArea = sh.placedParts.reduce((acc, p) => acc + (p.w * p.h), 0);
+    const eff = ((partArea / sheetArea) * 100).toFixed(1);
+
+    let maxX = 0, maxY = 0;
+    sh.placedParts.forEach(p => {
+      if (p.x + p.w > maxX) maxX = p.x + p.w;
+      if (p.y + p.h > maxY) maxY = p.y + p.h;
+    });
+
+    const usableOffcuts = sh.freeRects
+      .filter(r => Math.min(r.w, r.h) >= minOffcutDim)
+      .sort((a, b) => (b.w * b.h) - (a.w * a.h));
+
+    const maxOffText = usableOffcuts.length > 0
+      ? `Най-голям остатък: ${usableOffcuts[0].w} × ${usableOffcuts[0].h} мм`
+      : 'Без голям остатък';
+
+    const shPrios = [...new Set(sh.placedParts.map(p => p.priority))].sort((a, b) => a - b);
+    const prioText = multiPrio ? ` <span style="color:#6d28d9;">— Приоритет: ${shPrios.join(', ')}</span>` : '';
+
+    const headText = grouped
+      ? 'Карта № ' + (idx + 1) + (K > 1
+          ? ' <span class="sheet-times">× ' + K + ' плочи</span> <span class="sheet-plates">(плочи № ' + platesRange(cd.plates, '–') + ')</span>'
+          : ' <span class="sheet-plates">(плоча № ' + cd.plates[0] + ')</span>')
+      : 'Плоча № ' + (idx + 1);
+    wrap.innerHTML = `
+      <div class="sheet-title">
+        <span>${headText} (${sheetL} × ${sheetW} мм, обрезка ${trim} мм) — Заета компактна зона: ${maxX} × ${maxY} мм${prioText}</span>
+        <span style="color:#15803d;">${maxOffText} | Детайли: ${sh.placedParts.length} бр.${K > 1 ? ' на плоча' : ''} (${eff}%)</span>
+      </div>
+    `;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(sheetL * scale);
+    canvas.height = Math.round(sheetW * scale);
+    wrap.appendChild(canvas);
+    frag.appendChild(wrap);
+    newCache.push({ sig, wrap });
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = k;
+    ctx.setLineDash([4 * k, 4 * k]);
+    ctx.fillRect(trim * scale, trim * scale, (sheetL - 2 * trim) * scale, (sheetW - 2 * trim) * scale);
+    ctx.strokeRect(trim * scale, trim * scale, (sheetL - 2 * trim) * scale, (sheetW - 2 * trim) * scale);
+    ctx.setLineDash([]);
+
+    usableOffcuts.forEach(r => {
+      const rx = (trim + r.x) * scale, ry = (trim + r.y) * scale;
+      const rw = r.w * scale, rh = r.h * scale;
+
+      ctx.fillStyle = '#dcfce7';
+      ctx.fillRect(rx, ry, rw, rh);
+
+      ctx.save();
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 1.2 * k;
+      ctx.setLineDash([5 * k, 3 * k]);
+      ctx.strokeRect(rx + k, ry + k, rw - 2 * k, rh - 2 * k);
+      ctx.restore();
+
+      if (rw > 45 * k && rh > 18 * k) {
+        ctx.fillStyle = '#15803d';
+        ctx.font = `bold ${Math.round(10 * k)}px Segoe UI`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`xxx - ${r.w}×${r.h}`, rx + rw / 2, ry + rh / 2);
+      }
+    });
+
+    sh.placedParts.forEach(p => {
+      const px = (trim + p.x) * scale, py = (trim + p.y) * scale;
+      const pw = p.w * scale, ph = p.h * scale;
+
+      ctx.fillStyle = prioFill(p.priority);
+      ctx.fillRect(px, py, pw, ph);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.2 * k;
+      ctx.strokeRect(px, py, pw, ph);
+
+      const drawEdgeLine = (edgeVal, x1, y1, x2, y2) => {
+        if (!edgeVal) return;
+        ctx.save();
+        ctx.beginPath();
+        const es = EDGE_DRAW[edgeVal] || EDGE_DRAW[0.5];   // [цвят, дебелина на линията]
+        ctx.strokeStyle = es[0];
+        ctx.lineWidth = es[1] * k;
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const o = 3 * k;
+      drawEdgeLine(p.edges.top, px + o, py + o, px + pw - o, py + o);
+      drawEdgeLine(p.edges.bottom, px + o, py + ph - o, px + pw - o, py + ph - o);
+      drawEdgeLine(p.edges.left, px + o, py + o, px + o, py + ph - o);
+      drawEdgeLine(p.edges.right, px + pw - o, py + o, px + pw - o, py + ph - o);
+
+      const wEdges = [p.edges.top, p.edges.bottom].filter(Boolean);
+      const hEdges = [p.edges.left, p.edges.right].filter(Boolean);
+      const maxEdgeLines = Math.max(wEdges.length, hEdges.length);
+      const labelTitle = `${p.name}${p.rotated ? ' [R]' : ''}`;
+
+      const drawDimWithEdges = (cx, dimsY, fontPx, tk, allowPrio) => {
+        ctx.font = `${fontPx}px Segoe UI`;
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const wStr = String(p.w);
+        const sepStr = ' × ';
+        const hStr = String(p.h);
+        const baseDims = wStr + sepStr + hStr;
+        let suffixStr = '';
+        if (allowPrio && multiPrio) {   // „П2“ след размерите, ако се побира (полезно и при черно-бял печат)
+          const cand = ' · П' + p.priority;
+          if (ctx.measureText(baseDims + cand).width <= pw - 6 * k) suffixStr = cand;
+        }
+        const fullText = baseDims + suffixStr;
+        ctx.fillText(fullText, cx, dimsY);
+
+        if (maxEdgeLines === 0) return;
+
+        const totalW = ctx.measureText(fullText).width;
+        const wWidth = ctx.measureText(wStr).width;
+        const sepWidth = ctx.measureText(sepStr).width;
+        const hWidth = ctx.measureText(hStr).width;
+
+        const startX = cx - totalW / 2;
+        const wX1 = startX, wX2 = startX + wWidth;
+        const hX1 = startX + wWidth + sepWidth, hX2 = hX1 + hWidth;
+
+        const baseLineY = dimsY - 0.44 * fontPx - 1.8 * tk;
+        const lineStep = 3.8 * tk;
+
+        const drawStack = (edges, x1, x2) => {
+          edges.forEach((edgeVal, idx) => {
+            const es = EDGE_DRAW[edgeVal] || EDGE_DRAW[0.5];   // [цвят, дебелина на линията]
+            const y = baseLineY - idx * lineStep;
+            ctx.save();
+            ctx.beginPath();
+            ctx.strokeStyle = es[0];
+            ctx.lineWidth = Math.max(1.2, (es[1] * 0.6) * tk);
+            ctx.lineCap = 'butt';
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.restore();
+          });
+        };
+
+        drawStack(wEdges, wX1, wX2);
+        drawStack(hEdges, hX1, hX2);
+      };
+
+      if (pw > 45 * k && ph > 28 * k) {
+        const tk = maxEdgeLines > 0 ? Math.min(k, ph / 35) : k;
+        const titleFontPx = Math.max(8, Math.round(11 * tk));
+        const dimsFontPx = Math.max(8, Math.round(10 * tk));
+        const titleY = maxEdgeLines === 2
+          ? (py + ph / 2 - 9.5 * tk)
+          : (maxEdgeLines === 1 ? (py + ph / 2 - 8 * tk) : (py + ph / 2 - 7 * tk));
+        const dimsY = maxEdgeLines === 2
+          ? (py + ph / 2 + 9.5 * tk)
+          : (maxEdgeLines === 1 ? (py + ph / 2 + 8 * tk) : (py + ph / 2 + 7 * tk));
+
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold ${titleFontPx}px Segoe UI`;
+        ctx.fillText(labelTitle, px + pw / 2, titleY);
+
+        drawDimWithEdges(px + pw / 2, dimsY, dimsFontPx, tk, true);
+      } else if (pw > 25 * k && ph > 14 * k) {
+        const tk = maxEdgeLines > 0 ? Math.min(k, ph / 22) : k;
+        const dimsFontPx = Math.max(7, Math.round(9 * tk));
+        const dimsY = py + ph / 2 + (maxEdgeLines * 2.0) * tk;
+        drawDimWithEdges(px + pw / 2, dimsY, dimsFontPx, tk, false);
+      }
+    });
+  });
+
+  container.innerHTML = '';
+  container.appendChild(frag);
+  sheetRenderCache = newCache;
+}
+
+
+function loadSampleCabinet() {
+  saveToBrowserStorage();
+  const st = blankProjectState();
+  st.projectName = 'Примерен шкаф';
+  st.sheetL = 2800;
+  st.sheetW = 2070;
+  st.kerf = 4;
+  st.trim = 10;
+  st.partsList = [
+    { name: 'Страница', L: 720, W: 560, qty: 2, rot: false, eL1: 0.5, eL2: 0, eW1: 0.5, eW2: 0.5 },
+    { name: 'Дъно', L: 564, W: 560, qty: 1, rot: false, eL1: 0.5, eL2: 0, eW1: 0, eW2: 0 },
+    { name: 'Бленда горна', L: 564, W: 100, qty: 2, rot: true, eL1: 0.5, eL2: 0.5, eW1: 0, eW2: 0 },
+    { name: 'Рафт вътрешен', L: 562, W: 520, qty: 1, rot: false, eL1: 0.5, eL2: 0, eW1: 0, eW2: 0 },
+    { name: 'Врата (Кант 2мм)', L: 716, W: 296, qty: 2, rot: false, eL1: 2, eL2: 2, eW1: 2, eW2: 2 }
+  ];
+  activateProject(createProject(st), st);   // нов проект - в отворения нищо не се презаписва
+}
+
+function exportCSV() {
+  const validParts = partsList.filter(p => parseFloat(p.L) > 0 && parseFloat(p.W) > 0);
+  if (!validParts.length) return alert('Няма въведени валидни детайли!');
+  const proj = (document.getElementById('projectName')?.value || '').replace(/;/g, ',');
+  const client = (document.getElementById('clientName')?.value || '').replace(/;/g, ',');
+  const mat = (document.getElementById('materialName')?.value || '').replace(/;/g, ',');
+  let csv = `\uFEFF#ПРОЕКТ;"${proj}";"${client}";"${mat}"\n`;
+  csv += '№;Детайл;Габарит L;Габарит W;Рязане L;Рязане W;Брой;Въртене;Кант Д1;Кант Д2;Кант Ш1;Кант Ш2;Приоритет\n';
+  validParts.forEach((p, i) => {
+    const d = getCutDimensions(p);
+    csv += `${i+1};"${p.name}";${d.grossL};${d.grossW};${d.cutL};${d.cutW};${p.qty};${p.rot ? 'ДА' : 'НЕ'};${p.eL1};${p.eL2};${p.eW1};${p.eW2};${normPriority(p.priority)}\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'specifikacia_razkroy.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportDXF() {
+  if (!lastNestedSheets.sheets || !lastNestedSheets.sheets.length) {
+    return alert('Първо въведете детайли, за да се генерира разкрой!');
+  }
+  const { sheets, sheetL, sheetW, trim, minOffcutDim, grouped } = lastNestedSheets;
+  const cardList = groupCards(sheets, !!grouped);   // при групиране: един чертеж на карта, с надпис колко плочи се режат по нея
+  let dxf = "0\nSECTION\n2\nENTITIES\n";
+
+  const addRect = (x, y, w, h, layer) => {
+    const lines = [
+      [x, y, x + w, y],
+      [x + w, y, x + w, y + h],
+      [x + w, y + h, x, y + h],
+      [x, y + h, x, y]
+    ];
+    lines.forEach(l => {
+      dxf += `0\nLINE\n8\n${layer}\n10\n${l[0]}\n20\n${l[1]}\n30\n0.0\n11\n${l[2]}\n21\n${l[3]}\n31\n0.0\n`;
+    });
+  };
+
+  cardList.forEach((cd, idx) => {
+    const sh = cd.sh;
+    const offsetY = idx * (sheetW + 300);
+    addRect(0, offsetY, sheetL, sheetW, "SHEETS");
+    if (grouped) {   // надпис над картата (само латиница и цифри - чете се във всяка CAD програма)
+      const label = 'CARD ' + (idx + 1) + ' x' + cd.plates.length + ' (plates ' + platesRange(cd.plates, '-') + ')';
+      dxf += `0\nTEXT\n8\nCARDS\n10\n0.0\n20\n${offsetY + sheetW + 60}\n30\n0.0\n40\n45.0\n1\n${label}\n`;
+    }
+    sh.placedParts.forEach(p => {
+      const px = trim + p.x;
+      const py = offsetY + (sheetW - trim - p.y - p.h);
+      addRect(px, py, p.w, p.h, "PARTS");
+      dxf += `0\nTEXT\n8\nTEXT\n10\n${px + 15}\n20\n${py + p.h / 2}\n30\n0.0\n40\n22.0\n1\n${p.w}x${p.h}\n`;
+    });
+    sh.freeRects.forEach(r => {
+      if (Math.min(r.w, r.h) >= (minOffcutDim || 100)) {
+        const rx = trim + r.x;
+        const ry = offsetY + (sheetW - trim - r.y - r.h);
+        addRect(rx, ry, r.w, r.h, "OFFCUTS");
+        dxf += `0\nTEXT\n8\nOFFCUTS\n10\n${rx + 15}\n20\n${ry + r.h / 2}\n30\n0.0\n40\n22.0\n1\nxxx-${r.w}x${r.h}\n`;
+      }
+    });
+  });
+
+  dxf += "0\nENDSEC\n0\nEOF\n";
+  const blob = new Blob([dxf], { type: 'application/dxf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'razkroy_plochi.dxf';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+window.onload = function() {
+  initProjects();
+};
+</script>
+</body>
+</html>
