@@ -129,7 +129,7 @@
   .sheet-title { font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
   /* карта, която се реже на пакет от няколко еднакви плочи */
   .sheet-container.multi { border: 2px solid #3b82f6; }
-  .sheet-times { display: inline-block; margin: 0 4px; padding: 0 10px; border: 2px solid #1d4ed8; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 800; white-space: nowrap; }
+  .sheet-times { display: inline-block; margin: 0 2px; padding: 0 7px; border: 2px solid #1d4ed8; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 800; white-space: nowrap; }
   .sheet-plates { font-weight: 500; color: #475569; }
   canvas { width: 100%; height: auto; border: 1px solid #94a3b8; background: #e2e8f0; display: block; }
   .legend { display: flex; gap: 15px; font-size: 12px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
@@ -3538,6 +3538,9 @@ function importUniversalCSV(event) {
               imp.sheetW = pW;
               imp.trim = 0;
               sheetSet = true;
+              // v76: наличност на плочите от PLAN-IQ (колона 5). 10000 и повече = неограничено (така пише и експортът)
+              const av = parseInt(cols[4], 10);
+              if (av > 0 && av < 10000) imp.stockPlates = av; else if (av >= 10000) imp.stockPlates = null;
             }
           } else if (recType.startsWith('PLQPRTTC')) {
             const name = (cols[1] || '').trim() || ('Детайл ' + (imp.parts.length + 1));
@@ -3665,6 +3668,7 @@ function importAsNewProject(imp, fileLabel) {
   if (imp.clientName !== undefined) st.clientName = imp.clientName;
   if (imp.materialName !== undefined) st.materialName = imp.materialName;
   if (imp.kerf !== undefined) st.kerf = imp.kerf;
+  if (imp.stockPlates === null) delete st.stockPlates; else if (imp.stockPlates !== undefined) st.stockPlates = imp.stockPlates;   // v76: наличност от PLAN-IQ
   if (imp.sheetL !== undefined) { st.sheetL = imp.sheetL; st.sheetW = imp.sheetW; }
   if (imp.trim !== undefined) st.trim = imp.trim;
   if (imp.dimMode) st.dimMode = imp.dimMode;
@@ -3773,6 +3777,7 @@ function replaceFromImport(id, imp, fileLabel) {
   if (imp.clientName !== undefined) st.clientName = imp.clientName;
   if (imp.materialName !== undefined) st.materialName = imp.materialName;
   if (imp.kerf !== undefined) st.kerf = imp.kerf;
+  if (imp.stockPlates === null) delete st.stockPlates; else if (imp.stockPlates !== undefined) st.stockPlates = imp.stockPlates;   // v76: наличност от PLAN-IQ
   if (imp.sheetL !== undefined) { st.sheetL = imp.sheetL; st.sheetW = imp.sheetW; }
   if (imp.trim !== undefined) st.trim = imp.trim;
   // размерите във файла са прочетени по режима на отворената форма (освен PLAN-IQ) - проектът го приема, за да не се разминат
@@ -5049,12 +5054,12 @@ function renderSheetsCanvas(sheets, sheetL, sheetW, trim, minOffcutDim, grouped)
     const headText = isRem
       ? (grouped
           ? 'Карта № ' + (idx + 1) + (K > 1
-              ? ' <span class="sheet-times">× ' + K + ' остатъка</span> <span class="sheet-plates">(остатъци № ' + platesRange(cd.plates, '–') + ')</span>'
+              ? ' <span class="sheet-times">× ' + K + ' остатъка</span> <span class="sheet-plates">(№ ' + platesRange(cd.plates, '–') + ')</span>'
               : ' <span class="sheet-plates">(остатък № ' + cd.plates[0] + ')</span>')
           : 'Остатък № ' + cd.plates[0])
       : (grouped
           ? 'Карта № ' + (idx + 1) + (K > 1
-              ? ' <span class="sheet-times">× ' + K + ' плочи</span> <span class="sheet-plates">(плочи № ' + platesRange(cd.plates, '–') + ')</span>'
+              ? ' <span class="sheet-times">× ' + K + ' плочи</span> <span class="sheet-plates">(№ ' + platesRange(cd.plates, '–') + ')</span>'
               : ' <span class="sheet-plates">(плоча № ' + cd.plates[0] + ')</span>')
           : 'Плоча № ' + cd.plates[0]);
     const dimText = isRem ? `остатък ${shL} × ${shW} мм, без обрезка` : `${shL} × ${shW} мм, обрезка ${trim} мм`;
@@ -5062,7 +5067,7 @@ function renderSheetsCanvas(sheets, sheetL, sheetW, trim, minOffcutDim, grouped)
     wrap.innerHTML = `
       <div class="sheet-title">
         <span>${headText} (${dimText}) — Заета компактна зона: ${maxX} × ${maxY} мм${prioText}</span>
-        <span style="color:#15803d;">${maxOffText} | Детайли: ${sh.placedParts.length} бр.${K > 1 ? (isRem ? ' на остатък' : ' на плоча') : ''} (${eff}%)</span>
+        <span style="color:#15803d;">${maxOffText} | Детайли: ${sh.placedParts.length} бр. (${eff}%)</span>
       </div>
       ${cardKey ? '<div class="edge-key edge-key-card">' + cardKey + '</div>' : ''}
     `;
